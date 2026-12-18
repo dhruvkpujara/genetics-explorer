@@ -208,7 +208,7 @@ function makeChromosome(){
    const t=i/segments, center=curve.getPointAt(t);
    const armFactor=Math.min(1,Math.max(.08,Math.abs(t-.5)*2.2));
    const endTaper=Math.min(1,Math.max(.08,Math.min(t,1-t)*10));
-   const radius=(.345+.075*armFactor)*Math.min(1,endTaper)+.014;
+   const radius=(.445+.085*armFactor)*Math.min(1,endTaper)+.018;
    for(let j=0;j<=radial;j++){
     const v=j/radial*Math.PI*2;
     const normal=frames.normals[i].clone().multiplyScalar(Math.cos(v))
@@ -229,14 +229,14 @@ function makeChromosome(){
   geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
   geometry.setIndex(indices);
   const material=new THREE.MeshPhysicalMaterial({
-   color:spec.side<0?0xa9eaff:0xd8c8ff,metalness:.12,roughness:.2,clearcoat:1,clearcoatRoughness:.12,
-   transparent:true,opacity:.23,transmission:.12,thickness:.65,ior:1.22,depthWrite:false,
+   color:spec.side<0?0xa9eaff:0xd8c8ff,metalness:.06,roughness:.27,clearcoat:1,clearcoatRoughness:.18,
+   transparent:true,opacity:.39,transmission:.035,thickness:.9,ior:1.28,depthWrite:false,
    emissive:spec.side<0?0x174e68:0x38245e,emissiveIntensity:.12
   });
   const body=addMesh(geometry,material,[0,0,0],spec.name,true);
   body.userData.part='Sister chromatids';
-  const aura=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color:spec.edge,transparent:true,opacity:.075,side:THREE.BackSide,depthWrite:false}));
-  aura.scale.setScalar(1.045);aura.material.opacity=.11;aura.renderOrder=0;root.add(aura);
+  const aura=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color:spec.edge,transparent:true,opacity:.095,side:THREE.BackSide,depthWrite:false}));
+  aura.scale.setScalar(1.035);aura.material.opacity=.14;aura.renderOrder=0;root.add(aura);
 
   // A clearly visible, continuous DNA double helix runs through the interior
   // of each chromatid. The helix is biased slightly toward the camera so the
@@ -264,8 +264,8 @@ function makeChromosome(){
   const dnaMatA=new THREE.MeshPhysicalMaterial({color:0xff285f,emissive:0x9d092e,emissiveIntensity:.8,metalness:.08,roughness:.22,clearcoat:.8});
   const dnaMatB=new THREE.MeshPhysicalMaterial({color:0x45d8ff,emissive:0x075b9b,emissiveIntensity:.85,metalness:.08,roughness:.2,clearcoat:.8});
   const dnaCurveA=new THREE.CatmullRomCurve3(helixA),dnaCurveB=new THREE.CatmullRomCurve3(helixB);
-  const strandA=new THREE.Mesh(new THREE.TubeGeometry(dnaCurveA,720,.034,12,false),dnaMatA);
-  const strandB=new THREE.Mesh(new THREE.TubeGeometry(dnaCurveB,720,.034,12,false),dnaMatB);
+  const strandA=new THREE.Mesh(new THREE.TubeGeometry(dnaCurveA,720,.039,14,false),dnaMatA);
+  const strandB=new THREE.Mesh(new THREE.TubeGeometry(dnaCurveB,720,.039,14,false),dnaMatB);
   strandA.renderOrder=5;strandB.renderOrder=5;root.add(strandA,strandB);
   // Short, repeated cross-rungs make the paired-strand structure unmistakable.
   const rungMat=new THREE.MeshStandardMaterial({color:0xffc6e5,emissive:0x8c2b67,emissiveIntensity:.42,roughness:.28});
@@ -285,8 +285,8 @@ function makeChromosome(){
     const idx=Math.min(segments,Math.max(0,i));
     const n=frames.normals[idx].clone().multiplyScalar(Math.cos(angle))
       .add(frames.binormals[idx].clone().multiplyScalar(Math.sin(angle)));
-    const radius=(.345+.075*Math.min(1,Math.max(.08,Math.abs(t-.5)*2.2)))*
-      Math.min(1,Math.max(.08,Math.min(t,1-t)*10))+.018;
+    const radius=(.445+.085*Math.min(1,Math.max(.08,Math.abs(t-.5)*2.2)))*
+      Math.min(1,Math.max(.08,Math.min(t,1-t)*10))+.022;
     const q=c.clone().addScaledVector(n,radius+.006);
     groove.push([q.x,q.y,q.z]);
    }
