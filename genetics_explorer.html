@@ -16,6 +16,7 @@ main{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14p
 #scene{position:absolute;inset:0}#scene canvas{display:block;width:100%;height:100%;touch-action:none}
 .hud{position:absolute;z-index:2;pointer-events:none}.top-left{top:18px;left:18px}.eyebrow{color:var(--cyan);font-size:10px;letter-spacing:.18em;text-transform:uppercase;font-weight:800}.scene-title{font-size:clamp(21px,3vw,32px);font-weight:800;margin:4px 0}.scene-sub{max-width:430px;color:#b6c9da;font-size:12px}
 .hint{bottom:16px;left:18px;color:#b8cad9;font-size:11px;background:#061321b8;padding:8px 11px;border:1px solid var(--line);border-radius:9px}
+.annotation-layer{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}.annotation-lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.annotation-lines line{stroke:#8cecff;stroke-width:1.25;stroke-opacity:.75;stroke-dasharray:3 3;filter:drop-shadow(0 0 4px #39d9ff)}.annotation{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);border:1px solid #7deaff88;background:linear-gradient(135deg,#0a2033ed,#101b36e8);color:#eafaff;border-radius:9px;padding:6px 9px;font:700 10px/1.2 Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:.04em;white-space:nowrap;box-shadow:0 5px 22px #0008,0 0 16px #26c9ee22;cursor:pointer;backdrop-filter:blur(8px);transition:border-color .18s,background .18s,opacity .18s}.annotation::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan);margin-right:6px;vertical-align:1px}.annotation:hover,.annotation:focus-visible{border-color:var(--cyan);background:#123a54}.annotation:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}.annotation.is-hidden{opacity:0;visibility:hidden}
 .controls{right:16px;top:16px;display:flex;gap:7px;pointer-events:auto}.controls button{width:36px;height:36px;padding:0;font-size:15px}.action:focus-visible,.tab:focus-visible,.item:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 .side{min-height:0;display:flex;flex-direction:column;gap:12px;overflow:auto}.panel{border:1px solid var(--line);border-radius:16px;background:var(--panel);backdrop-filter:blur(14px);padding:16px;box-shadow:0 12px 35px #0003}
 .panel h2{font-size:14px;margin:0 0 10px;letter-spacing:.02em}.panel p{color:#c1d0de;margin:0 0 10px;font-size:12px}.selected{display:flex;align-items:center;gap:10px;margin-bottom:10px}.dot{width:10px;height:10px;border-radius:50%;background:var(--cyan);box-shadow:0 0 14px var(--cyan)}.selected strong{font-size:15px}.tag{margin-left:auto;font-size:9px;color:var(--cyan);border:1px solid #67e8f944;padding:4px 7px;border-radius:20px;text-transform:uppercase;letter-spacing:.1em}
@@ -44,6 +45,7 @@ main{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14p
 <main>
  <section class="stage" aria-label="Interactive 3D model">
   <div id="scene"></div>
+  <div class="annotation-layer" id="annotationLayer" aria-label="Chromosome model annotations"><svg class="annotation-lines" id="annotationLines" aria-hidden="true"></svg></div>
   <div class="hud top-left"><div class="eyebrow" id="eyebrow">LEVEL 01 / STRUCTURE</div><div class="scene-title" id="sceneTitle">Chromosome</div><div class="scene-sub" id="sceneSub">Explore the packed structure that organizes DNA inside a cell.</div></div>
   <div class="hud controls">
    <button class="action" id="zoomIn" title="Zoom in" aria-label="Zoom in">＋</button>
@@ -111,6 +113,16 @@ const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0x7bc9ed,si
 const root=new THREE.Group();scene.add(root);
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 let mode='chromosome',selected=null,spin=false,interactive=[];
+let focusCamera=null,focusTarget=null;
+const annotationLayer=document.querySelector('#annotationLayer');
+const annotationLines=document.querySelector('#annotationLines');
+const annotationSpecs=[
+ {name:'Sister chromatids',anchor:new THREE.Vector3(-.92,.92,.1),dx:-94,dy:-36},
+ {name:'Centromere',anchor:new THREE.Vector3(0,0,.42),dx:90,dy:18},
+ {name:'Telomere',anchor:new THREE.Vector3(-1.32,2.02,.02),dx:-84,dy:-16},
+ {name:'Chromatin',anchor:new THREE.Vector3(.95,-1.0,.27),dx:92,dy:34}
+];
+const annotationNodes=[];
 const mats={
  cyan:new THREE.MeshStandardMaterial({color:0x38d9f2,metalness:.25,roughness:.28,emissive:0x063c54,emissiveIntensity:.5}),
  blue:new THREE.MeshStandardMaterial({color:0x648bff,metalness:.22,roughness:.3,emissive:0x101d68,emissiveIntensity:.4}),
@@ -222,9 +234,11 @@ function makeChromosome(){
   });
   const body=addMesh(geometry,material,[0,0,0],spec.name,true);
   body.userData.part='Sister chromatids';
+  const aura=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color:spec.edge,transparent:true,opacity:.075,side:THREE.BackSide,depthWrite:false}));
+  aura.scale.setScalar(1.075);aura.renderOrder=0;root.add(aura);
 
   // Two subtle longitudinal highlight grooves follow the chromatid's surface.
-  for(const angle of [.75,Math.PI+.75]){
+  for(const angle of [.35,.75,Math.PI+.35,Math.PI+.75]){
    const groove=[];
    for(let i=3;i<segments-3;i+=2){
     const t=i/segments,c=curve.getPointAt(t);
@@ -244,12 +258,12 @@ function makeChromosome(){
   // Fine nucleosome-like beads sit along the outer-facing arm edges as a visual
   // cue for chromatin packaging; they are not intended as exact molecular scale.
   for(let arm=0;arm<2;arm++){
-   for(let k=0;k<8;k++){
-    const t=arm===0?.08+k*.045:.58+k*.045;
+   for(let k=0;k<10;k++){
+    const t=arm===0?.07+k*.042:.59+k*.042;
     const c=curve.getPointAt(t);
     const outward=new THREE.Vector3(side*.10,0,.99).normalize();
     const beadPos=c.clone().addScaledVector(outward,.225);
-    const bead=addMesh(new THREE.SphereGeometry(.052,14,10),
+    const bead=addMesh(new THREE.SphereGeometry(.058,16,12),
       new THREE.MeshPhysicalMaterial({color:k%2?0xf2b8ff:0xf8d27a,metalness:.25,roughness:.28,clearcoat:.7}),
       [beadPos.x,beadPos.y,beadPos.z],'Chromatin',true);
     bead.userData.part='Chromatin';
@@ -378,7 +392,7 @@ function selectPart(name){
  document.querySelectorAll('.item').forEach(el=>el.classList.toggle('active',el.dataset.name===name));
 }
 function setMode(next){
- mode=next;clearRoot();
+ mode=next;annotationLayer.style.display=mode==='chromosome'?'block':'none';clearRoot();
  if(mode==='chromosome')makeChromosome();if(mode==='gene')makeGene();if(mode==='dna')makeDNA();if(mode==='gametes')makeGametes();
  const c=sceneCopy[mode];document.querySelector('#eyebrow').textContent=c[0];document.querySelector('#sceneTitle').textContent=c[1];document.querySelector('#sceneSub').textContent=c[2];
  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
@@ -388,23 +402,40 @@ function setMode(next){
  document.querySelector('#progress').style.width=mode==='chromosome'?'25%':mode==='gene'?'50%':mode==='dna'?'75%':'100%';
  const defaults={chromosome:'Sister chromatids',gene:'Gene',dna:'DNA double helix',gametes:'Before meiosis: DNA replication'};
  selectPart(defaults[mode]);
+ focusCamera=null;focusTarget=null;
  camera.position.set(0,mode==='gene'?.6:mode==='gametes'?0:.15,mode==='dna'?8.4:mode==='gene'?7.3:mode==='gametes'?9.5:8.4);controls.target.set(0,0,0);controls.update();
+ updateAnnotations();
 }
 function focusOn(name){
  const obj=interactive.find(o=>o.userData.part===name);if(!obj)return;
- const p=new THREE.Vector3();obj.getWorldPosition(p);controls.target.copy(p);camera.position.lerp(new THREE.Vector3(p.x+1.6,p.y+1.2,p.z+5),.35);
+ const p=new THREE.Vector3();obj.getWorldPosition(p);
+ const distance=name==='Sister chromatids'?5.8:name==='Chromatin'?4.6:5.0;
+ focusTarget=p.clone();focusCamera=new THREE.Vector3(p.x+1.25,p.y+.72,p.z+distance);
 }
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
 document.querySelector('#next').addEventListener('click',()=>setMode(mode==='chromosome'?'gene':mode==='gene'?'dna':mode==='dna'?'gametes':'chromosome'));
-document.querySelector('#reset').addEventListener('click',()=>{controls.target.set(0,0,0);camera.position.set(0,mode==='gene'?.6:mode==='gametes'?0:.15,mode==='dna'?8.4:mode==='gene'?7.3:mode==='gametes'?9.5:8.4);controls.update()});
+document.querySelector('#reset').addEventListener('click',()=>{focusCamera=null;focusTarget=null;controls.target.set(0,0,0);camera.position.set(0,mode==='gene'?.6:mode==='gametes'?0:.15,mode==='dna'?8.4:mode==='gene'?7.3:mode==='gametes'?9.5:8.4);controls.update()});
 document.querySelector('#zoomIn').addEventListener('click',()=>{const direction=new THREE.Vector3().subVectors(camera.position,controls.target);direction.multiplyScalar(.82);camera.position.copy(controls.target).add(direction);controls.update()});
 document.querySelector('#zoomOut').addEventListener('click',()=>{const direction=new THREE.Vector3().subVectors(camera.position,controls.target);direction.multiplyScalar(1.22);camera.position.copy(controls.target).add(direction);controls.update()});
 document.querySelector('#spin').addEventListener('click',e=>{spin=!spin;e.currentTarget.style.color=spin?'#67e8f9':''});
-renderer.domElement.addEventListener('pointerdown',e=>{const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(interactive,false);if(hits.length){const name=hits[0].object.userData.part;selectPart(name)}});
-function resize(){const w=mount.clientWidth,h=mount.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
-new ResizeObserver(resize).observe(mount);resize();setMode('chromosome');
+renderer.domElement.addEventListener('pointerdown',e=>{const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(interactive,true);if(hits.length){const name=hits[0].object.userData.part;if(name){selectPart(name);focusOn(name)}}});
+controls.addEventListener('start',()=>{focusCamera=null;focusTarget=null});
+function resize(){const w=mount.clientWidth,h=mount.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));updateAnnotations()}
+new ResizeObserver(resize).observe(mount);window.addEventListener('orientationchange',resize);resize();setMode('chromosome');
+function buildAnnotations(){
+ annotationLayer.querySelectorAll('.annotation').forEach(n=>n.remove());annotationLines.innerHTML='';annotationNodes.length=0;
+ annotationSpecs.forEach(spec=>{const line=document.createElementNS('http://www.w3.org/2000/svg','line');annotationLines.appendChild(line);const button=document.createElement('button');button.className='annotation';button.type='button';button.textContent=spec.name;button.addEventListener('click',()=>{selectPart(spec.name);focusOn(spec.name)});annotationLayer.appendChild(button);annotationNodes.push({spec,line,button})});
+}
+function updateAnnotations(){
+ if(!annotationNodes.length||mode!=='chromosome')return;
+ const rect=mount.getBoundingClientRect();if(!rect.width||!rect.height)return;
+ camera.updateMatrixWorld();root.updateMatrixWorld();
+ annotationNodes.forEach(({spec,line,button})=>{const point=spec.anchor.clone();root.localToWorld(point);point.project(camera);const visible=point.z>-1&&point.z<1&&Math.abs(point.x)<1.35&&Math.abs(point.y)<1.35;button.classList.toggle('is-hidden',!visible);if(!visible)return;
+ const x=(point.x*.5+.5)*rect.width,y=(-point.y*.5+.5)*rect.height;const bx=Math.max(74,Math.min(rect.width-74,x+spec.dx)),by=Math.max(42,Math.min(rect.height-34,y+spec.dy));button.style.left=bx+'px';button.style.top=by+'px';line.setAttribute('x1',x);line.setAttribute('y1',y);line.setAttribute('x2',bx);line.setAttribute('y2',by);line.style.display='';});
+}
+buildAnnotations();
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const dt=clock.getDelta();if(spin)root.rotation.y+=dt*.22;controls.update();renderer.render(scene,camera)}
+function animate(){requestAnimationFrame(animate);const dt=clock.getDelta();if(spin)root.rotation.y+=dt*.22;if(focusCamera&&focusTarget){const alpha=1-Math.exp(-5.5*dt);camera.position.lerp(focusCamera,alpha);controls.target.lerp(focusTarget,alpha);if(camera.position.distanceTo(focusCamera)<.012&&controls.target.distanceTo(focusTarget)<.012){camera.position.copy(focusCamera);controls.target.copy(focusTarget);focusCamera=null;focusTarget=null}}controls.update();updateAnnotations();renderer.render(scene,camera)}
 animate();
 </script>
 </body>
