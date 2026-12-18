@@ -51,7 +51,7 @@ main{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14p
    <button class="action" id="zoomIn" title="Zoom in" aria-label="Zoom in">＋</button>
    <button class="action" id="zoomOut" title="Zoom out" aria-label="Zoom out">－</button>
    <button class="action" id="reset" title="Reset camera" aria-label="Reset camera">↺</button>
-   <button class="action" id="spin" title="Toggle slow rotation" aria-label="Toggle slow rotation">⟳</button>
+   <button class="action" id="spin" title="Toggle automatic 360° orbit" aria-label="Toggle automatic 360 degree orbit">360°</button>
   </div>
   <div class="hud hint">Drag to rotate · Scroll or pinch to zoom · Select a glowing structure to inspect</div>
  </section>
@@ -97,7 +97,7 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.15;
 mount.appendChild(renderer.domElement);
 const controls=new OrbitControls(camera,renderer.domElement);
-controls.enableDamping=true;controls.dampingFactor=.06;controls.minDistance=3.2;controls.maxDistance=14;
+controls.enableDamping=true;controls.dampingFactor=.075;controls.enableRotate=true;controls.rotateSpeed=.72;controls.enableZoom=true;controls.enablePan=false;controls.minDistance=2.6;controls.maxDistance=14;controls.minPolarAngle=.035;controls.maxPolarAngle=Math.PI-.035;controls.autoRotate=false;controls.autoRotateSpeed=1.15;
 controls.target.set(0,0,0);
 scene.add(new THREE.HemisphereLight(0xbfeaff,0x15233a,1.8));
 const ambientFill=new THREE.AmbientLight(0x7897c7,.42);scene.add(ambientFill);
@@ -426,7 +426,7 @@ document.querySelector('#next').addEventListener('click',()=>setMode(mode==='chr
 document.querySelector('#reset').addEventListener('click',()=>{focusCamera=null;focusTarget=null;controls.target.set(0,0,0);camera.position.set(0,mode==='gene'?.6:mode==='gametes'?0:.15,mode==='dna'?8.4:mode==='gene'?7.3:mode==='gametes'?9.5:8.4);controls.update()});
 document.querySelector('#zoomIn').addEventListener('click',()=>{const direction=new THREE.Vector3().subVectors(camera.position,controls.target);direction.multiplyScalar(.82);camera.position.copy(controls.target).add(direction);controls.update()});
 document.querySelector('#zoomOut').addEventListener('click',()=>{const direction=new THREE.Vector3().subVectors(camera.position,controls.target);direction.multiplyScalar(1.22);camera.position.copy(controls.target).add(direction);controls.update()});
-document.querySelector('#spin').addEventListener('click',e=>{spin=!spin;e.currentTarget.style.color=spin?'#67e8f9':''});
+document.querySelector('#spin').addEventListener('click',e=>{spin=!spin;controls.autoRotate=spin;e.currentTarget.style.color=spin?'#67e8f9':'';e.currentTarget.setAttribute('aria-pressed',String(spin));e.currentTarget.title=spin?'Pause automatic 360° orbit':'Start automatic 360° orbit'});
 renderer.domElement.addEventListener('pointerdown',e=>{const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(interactive,true);if(hits.length){const name=hits[0].object.userData.part;if(name){selectPart(name);focusOn(name)}}});
 controls.addEventListener('start',()=>{focusCamera=null;focusTarget=null});
 function resize(){const w=mount.clientWidth,h=mount.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));updateAnnotations()}
@@ -444,7 +444,7 @@ function updateAnnotations(){
 }
 buildAnnotations();
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const dt=clock.getDelta();if(spin)root.rotation.y+=dt*.22;if(focusCamera&&focusTarget){const alpha=1-Math.exp(-5.5*dt);camera.position.lerp(focusCamera,alpha);controls.target.lerp(focusTarget,alpha);if(camera.position.distanceTo(focusCamera)<.012&&controls.target.distanceTo(focusTarget)<.012){camera.position.copy(focusCamera);controls.target.copy(focusTarget);focusCamera=null;focusTarget=null}}controls.update();updateAnnotations();renderer.render(scene,camera)}
+function animate(){requestAnimationFrame(animate);const dt=clock.getDelta();if(focusCamera&&focusTarget){const alpha=1-Math.exp(-5.5*dt);camera.position.lerp(focusCamera,alpha);controls.target.lerp(focusTarget,alpha);if(camera.position.distanceTo(focusCamera)<.012&&controls.target.distanceTo(focusTarget)<.012){camera.position.copy(focusCamera);controls.target.copy(focusTarget);focusCamera=null;focusTarget=null}}controls.update();updateAnnotations();renderer.render(scene,camera)}
 animate();
 </script>
 </body>
