@@ -201,14 +201,14 @@ function makeChromosome(){
    new THREE.Vector3(side*1.32,-2.02, 0)
   ];
   const curve=new THREE.CatmullRomCurve3(points,false,'centripetal',.35);
-  const segments=240, radial=32;
+  const segments=240, radial=40;
   const frames=curve.computeFrenetFrames(segments,false);
   const positions=[],normals=[],indices=[],uvs=[];
   for(let i=0;i<=segments;i++){
    const t=i/segments, center=curve.getPointAt(t);
    const armFactor=Math.min(1,Math.max(.08,Math.abs(t-.5)*2.2));
    const endTaper=Math.min(1,Math.max(.08,Math.min(t,1-t)*10));
-   const radius=(.205+.055*armFactor)*Math.min(1,endTaper)+.012;
+   const radius=(.345+.075*armFactor)*Math.min(1,endTaper)+.014;
    for(let j=0;j<=radial;j++){
     const v=j/radial*Math.PI*2;
     const normal=frames.normals[i].clone().multiplyScalar(Math.cos(v))
@@ -229,13 +229,39 @@ function makeChromosome(){
   geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
   geometry.setIndex(indices);
   const material=new THREE.MeshPhysicalMaterial({
-   color:spec.color,metalness:.28,roughness:.24,clearcoat:.9,clearcoatRoughness:.18,
-   emissive:spec.color,emissiveIntensity:.10
+   color:spec.side<0?0xa9eaff:0xd8c8ff,metalness:.12,roughness:.2,clearcoat:1,clearcoatRoughness:.12,
+   transparent:true,opacity:.34,transmission:.22,thickness:.85,ior:1.25,depthWrite:false,
+   emissive:spec.side<0?0x174e68:0x38245e,emissiveIntensity:.12
   });
   const body=addMesh(geometry,material,[0,0,0],spec.name,true);
   body.userData.part='Sister chromatids';
   const aura=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color:spec.edge,transparent:true,opacity:.075,side:THREE.BackSide,depthWrite:false}));
-  aura.scale.setScalar(1.075);aura.renderOrder=0;root.add(aura);
+  aura.scale.setScalar(1.045);aura.material.opacity=.11;aura.renderOrder=0;root.add(aura);
+
+  // Conceptual DNA double helix, shown inside the translucent chromatid.
+  // This is an educational visualization of packaged DNA, not a literal scale model.
+  const helixA=[],helixB=[],helixSteps=200,helixRadius=.17;
+  for(let i=0;i<=helixSteps;i++){
+   const t=.08+.84*i/helixSteps,idx=Math.min(segments,Math.max(0,Math.round(t*segments)));
+   const c=curve.getPointAt(t),n=frames.normals[idx],b=frames.binormals[idx];
+   const angle=t*Math.PI*2*17+(spec.side<0?0:Math.PI*.35);
+   const offsetA=n.clone().multiplyScalar(Math.cos(angle)*helixRadius).addScaledVector(b,Math.sin(angle)*helixRadius);
+   const offsetB=offsetA.clone().multiplyScalar(-1);
+   helixA.push(c.clone().add(offsetA));helixB.push(c.clone().add(offsetB));
+  }
+  const dnaMatA=new THREE.MeshStandardMaterial({color:0xff315f,emissive:0x7a0826,emissiveIntensity:.5,metalness:.22,roughness:.24});
+  const dnaMatB=new THREE.MeshStandardMaterial({color:0x55c9ff,emissive:0x064a88,emissiveIntensity:.55,metalness:.2,roughness:.22});
+  const dnaCurveA=new THREE.CatmullRomCurve3(helixA),dnaCurveB=new THREE.CatmullRomCurve3(helixB);
+  root.add(new THREE.Mesh(new THREE.TubeGeometry(dnaCurveA,420,.027,10,false),dnaMatA));
+  root.add(new THREE.Mesh(new THREE.TubeGeometry(dnaCurveB,420,.027,10,false),dnaMatB));
+  const rungMat=new THREE.MeshStandardMaterial({color:0xff8ac2,emissive:0x6b1746,emissiveIntensity:.28,roughness:.3});
+  for(let i=8;i<helixSteps-8;i+=12){
+   const a=helixA[i],b=helixB[i],delta=new THREE.Vector3().subVectors(b,a),length=delta.length();
+   const rung=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,length,8),rungMat);
+   rung.position.copy(a).add(b).multiplyScalar(.5);
+   rung.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
+   root.add(rung);
+  }
 
   // Two subtle longitudinal highlight grooves follow the chromatid's surface.
   for(const angle of [.35,.75,Math.PI+.35,Math.PI+.75]){
@@ -245,7 +271,7 @@ function makeChromosome(){
     const idx=Math.min(segments,Math.max(0,i));
     const n=frames.normals[idx].clone().multiplyScalar(Math.cos(angle))
       .add(frames.binormals[idx].clone().multiplyScalar(Math.sin(angle)));
-    const radius=(.205+.055*Math.min(1,Math.max(.08,Math.abs(t-.5)*2.2)))*
+    const radius=(.345+.075*Math.min(1,Math.max(.08,Math.abs(t-.5)*2.2)))*
       Math.min(1,Math.max(.08,Math.min(t,1-t)*10))+.018;
     const q=c.clone().addScaledVector(n,radius+.006);
     groove.push([q.x,q.y,q.z]);
@@ -262,7 +288,7 @@ function makeChromosome(){
     const t=arm===0?.07+k*.042:.59+k*.042;
     const c=curve.getPointAt(t);
     const outward=new THREE.Vector3(side*.10,0,.99).normalize();
-    const beadPos=c.clone().addScaledVector(outward,.225);
+    const beadPos=c.clone().addScaledVector(outward,.365);
     const bead=addMesh(new THREE.SphereGeometry(.058,16,12),
       new THREE.MeshPhysicalMaterial({color:k%2?0xf2b8ff:0xf8d27a,metalness:.25,roughness:.28,clearcoat:.7}),
       [beadPos.x,beadPos.y,beadPos.z],'Chromatin',true);
@@ -273,7 +299,7 @@ function makeChromosome(){
   // Telomere caps at both ends of this sister chromatid.
   for(const t of [0,1]){
    const end=curve.getPointAt(t);
-   const cap=addMesh(new THREE.SphereGeometry(.105,24,16),
+   const cap=addMesh(new THREE.SphereGeometry(.13,24,16),
     new THREE.MeshPhysicalMaterial({color:0xff70b7,metalness:.22,roughness:.2,emissive:0x6e1744,emissiveIntensity:.3}),
     [end.x,end.y,end.z],'Telomere',true);
    cap.userData.part='Telomere';
