@@ -230,7 +230,7 @@ function makeChromosome(){
   geometry.setIndex(indices);
   const material=new THREE.MeshPhysicalMaterial({
    color:spec.side<0?0xa9eaff:0xd8c8ff,metalness:.12,roughness:.2,clearcoat:1,clearcoatRoughness:.12,
-   transparent:true,opacity:.34,transmission:.22,thickness:.85,ior:1.25,depthWrite:false,
+   transparent:true,opacity:.23,transmission:.12,thickness:.65,ior:1.22,depthWrite:false,
    emissive:spec.side<0?0x174e68:0x38245e,emissiveIntensity:.12
   });
   const body=addMesh(geometry,material,[0,0,0],spec.name,true);
@@ -238,41 +238,43 @@ function makeChromosome(){
   const aura=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color:spec.edge,transparent:true,opacity:.075,side:THREE.BackSide,depthWrite:false}));
   aura.scale.setScalar(1.045);aura.material.opacity=.11;aura.renderOrder=0;root.add(aura);
 
-  // Conceptual DNA double helix, shown inside the translucent chromatid.
-  // This is an educational visualization of packaged DNA, not a literal scale model.
-  // Keep the DNA on the camera-facing interior side of each translucent
-  // chromatid. The earlier version sat on the hidden side of the tube for
-  // common camera angles, making the helix appear absent.
-  const helixA=[],helixB=[],helixSteps=240,helixRadius=.145;
+  // A clearly visible, continuous DNA double helix runs through the interior
+  // of each chromatid. The helix is biased slightly toward the camera so the
+  // translucent protein/chromatin envelope does not hide it in the default view.
+  const helixA=[],helixB=[],helixSteps=360,helixRadius=.135;
+  const viewDirection=new THREE.Vector3(0,0,1);
   for(let i=0;i<=helixSteps;i++){
-   const t=.055+.89*i/helixSteps,idx=Math.min(segments,Math.max(0,Math.round(t*segments)));
-   const c=curve.getPointAt(t),n=frames.normals[idx],b=frames.binormals[idx];
-   const facing=(Math.abs(n.z)>=Math.abs(b.z)?n:b).clone();
-   if(facing.z<0) facing.negate();
-   const sideAxis=n.clone().addScaledVector(facing,-n.dot(facing));
-   if(sideAxis.lengthSq()<1e-5) sideAxis.copy(b).addScaledVector(facing,-b.dot(facing));
-   sideAxis.normalize();
-   const secondAxis=new THREE.Vector3().crossVectors(curve.getTangentAt(t),sideAxis).normalize();
-   const angle=t*Math.PI*2*15+(spec.side<0?0:Math.PI*.35);
-   const offsetA=facing.clone().multiplyScalar(.105)
-     .addScaledVector(sideAxis,Math.cos(angle)*helixRadius)
-     .addScaledVector(secondAxis,Math.sin(angle)*helixRadius);
-   const offsetB=facing.clone().multiplyScalar(.105).addScaledVector(offsetA.clone().sub(facing.clone().multiplyScalar(.105)),-1);
-   helixA.push(c.clone().add(offsetA));helixB.push(c.clone().add(offsetB));
+   const t=.035+.93*i/helixSteps;
+   const center=curve.getPointAt(t);
+   const tangent=curve.getTangentAt(t).normalize();
+   // Build a stable cross-section frame whose front axis faces the camera.
+   const front=viewDirection.clone().addScaledVector(tangent,-viewDirection.dot(tangent));
+   if(front.lengthSq()<1e-5) front.copy(frames.normals[Math.round(t*segments)]);
+   front.normalize();
+   const lateral=new THREE.Vector3().crossVectors(tangent,front).normalize();
+   const phase=t*Math.PI*2*13+(spec.side<0?0:Math.PI*.22);
+   // Both backbones stay within the chromatid, but on its visible inner face.
+   const frontA=.145+Math.sin(phase)*.105;
+   const frontB=.145-Math.sin(phase)*.105;
+   const lateralA=Math.cos(phase)*helixRadius;
+   const lateralB=-Math.cos(phase)*helixRadius;
+   helixA.push(center.clone().addScaledVector(front,frontA).addScaledVector(lateral,lateralA));
+   helixB.push(center.clone().addScaledVector(front,frontB).addScaledVector(lateral,lateralB));
   }
-  const dnaMatA=new THREE.MeshStandardMaterial({color:0xff174f,emissive:0x9b082f,emissiveIntensity:1.05,metalness:.12,roughness:.2});
-  const dnaMatB=new THREE.MeshStandardMaterial({color:0x38caff,emissive:0x075b9b,emissiveIntensity:1.0,metalness:.1,roughness:.2});
+  const dnaMatA=new THREE.MeshPhysicalMaterial({color:0xff285f,emissive:0x9d092e,emissiveIntensity:.8,metalness:.08,roughness:.22,clearcoat:.8});
+  const dnaMatB=new THREE.MeshPhysicalMaterial({color:0x45d8ff,emissive:0x075b9b,emissiveIntensity:.85,metalness:.08,roughness:.2,clearcoat:.8});
   const dnaCurveA=new THREE.CatmullRomCurve3(helixA),dnaCurveB=new THREE.CatmullRomCurve3(helixB);
-  const strandA=new THREE.Mesh(new THREE.TubeGeometry(dnaCurveA,520,.043,12,false),dnaMatA);
-  const strandB=new THREE.Mesh(new THREE.TubeGeometry(dnaCurveB,520,.043,12,false),dnaMatB);
-  strandA.renderOrder=4;strandB.renderOrder=4;root.add(strandA,strandB);
-  const rungMat=new THREE.MeshStandardMaterial({color:0xffb0dc,emissive:0x9c2867,emissiveIntensity:.55,roughness:.26});
-  for(let i=8;i<helixSteps-8;i+=10){
-   const a=helixA[i],b=helixB[i],delta=new THREE.Vector3().subVectors(b,a),length=delta.length();
-   const rung=new THREE.Mesh(new THREE.CylinderGeometry(.021,.021,length,10),rungMat);
+  const strandA=new THREE.Mesh(new THREE.TubeGeometry(dnaCurveA,720,.034,12,false),dnaMatA);
+  const strandB=new THREE.Mesh(new THREE.TubeGeometry(dnaCurveB,720,.034,12,false),dnaMatB);
+  strandA.renderOrder=5;strandB.renderOrder=5;root.add(strandA,strandB);
+  // Short, repeated cross-rungs make the paired-strand structure unmistakable.
+  const rungMat=new THREE.MeshStandardMaterial({color:0xffc6e5,emissive:0x8c2b67,emissiveIntensity:.42,roughness:.28});
+  for(let i=6;i<helixSteps-6;i+=9){
+   const a=helixA[i],b=helixB[i],delta=new THREE.Vector3().subVectors(b,a);
+   const rung=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,delta.length(),8),rungMat);
    rung.position.copy(a).add(b).multiplyScalar(.5);
    rung.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
-   rung.renderOrder=4;root.add(rung);
+   rung.renderOrder=5;root.add(rung);
   }
 
   // Two subtle longitudinal highlight grooves follow the chromatid's surface.
@@ -293,20 +295,8 @@ function makeChromosome(){
    }),spec.name+' surface detail',180);
   }
 
-  // Fine nucleosome-like beads sit along the outer-facing arm edges as a visual
-  // cue for chromatin packaging; they are not intended as exact molecular scale.
-  for(let arm=0;arm<2;arm++){
-   for(let k=0;k<10;k++){
-    const t=arm===0?.07+k*.042:.59+k*.042;
-    const c=curve.getPointAt(t);
-    const outward=new THREE.Vector3(side*.10,0,.99).normalize();
-    const beadPos=c.clone().addScaledVector(outward,.365);
-    const bead=addMesh(new THREE.SphereGeometry(.058,16,12),
-      new THREE.MeshPhysicalMaterial({color:k%2?0xf2b8ff:0xf8d27a,metalness:.25,roughness:.28,clearcoat:.7}),
-      [beadPos.x,beadPos.y,beadPos.z],'Chromatin',true);
-    bead.userData.part='Chromatin';
-   }
-  }
+  // No decorative bead rows are placed on the chromatid surface: the
+  // continuous paired DNA backbones and cross-rungs are the visible interior detail.
 
   // Telomere caps at both ends of this sister chromatid.
   for(const t of [0,1]){
