@@ -201,14 +201,14 @@ function makeChromosome(){
    new THREE.Vector3(side*1.32,-2.02, 0)
   ];
   const curve=new THREE.CatmullRomCurve3(points,false,'centripetal',.35);
-  const segments=240, radial=40;
+  const segments=320, radial=64;
   const frames=curve.computeFrenetFrames(segments,false);
   const positions=[],normals=[],indices=[],uvs=[];
   for(let i=0;i<=segments;i++){
    const t=i/segments, center=curve.getPointAt(t);
    const armFactor=Math.min(1,Math.max(.08,Math.abs(t-.5)*2.2));
    const endTaper=Math.min(1,Math.max(.08,Math.min(t,1-t)*10));
-   const radius=(.445+.085*armFactor)*Math.min(1,endTaper)+.018;
+   const radius=(.50+.10*armFactor)*Math.min(1,endTaper)+.018;
    for(let j=0;j<=radial;j++){
     const v=j/radial*Math.PI*2;
     const normal=frames.normals[i].clone().multiplyScalar(Math.cos(v))
@@ -230,7 +230,7 @@ function makeChromosome(){
   geometry.setIndex(indices);
   const material=new THREE.MeshPhysicalMaterial({
    color:spec.side<0?0xa9eaff:0xd8c8ff,metalness:.06,roughness:.27,clearcoat:1,clearcoatRoughness:.18,
-   transparent:true,opacity:.39,transmission:.035,thickness:.9,ior:1.28,depthWrite:false,
+   transparent:true,opacity:.56,transmission:.015,thickness:1.15,ior:1.32,depthWrite:false,
    emissive:spec.side<0?0x174e68:0x38245e,emissiveIntensity:.12
   });
   const body=addMesh(geometry,material,[0,0,0],spec.name,true);
@@ -285,7 +285,7 @@ function makeChromosome(){
     const idx=Math.min(segments,Math.max(0,i));
     const n=frames.normals[idx].clone().multiplyScalar(Math.cos(angle))
       .add(frames.binormals[idx].clone().multiplyScalar(Math.sin(angle)));
-    const radius=(.445+.085*Math.min(1,Math.max(.08,Math.abs(t-.5)*2.2)))*
+    const radius=(.50+.10*Math.min(1,Math.max(.08,Math.abs(t-.5)*2.2)))*
       Math.min(1,Math.max(.08,Math.min(t,1-t)*10))+.022;
     const q=c.clone().addScaledVector(n,radius+.006);
     groove.push([q.x,q.y,q.z]);
@@ -327,14 +327,14 @@ function makeChromosome(){
  // A quiet specimen-stage halo frames the chromosome without crossing the model.
  const haloMat=new THREE.MeshBasicMaterial({color:0x56d9f4,transparent:true,opacity:.22});
  const halo=new THREE.Mesh(new THREE.TorusGeometry(2.48,.012,8,180),haloMat);
- halo.rotation.x=Math.PI/2;halo.position.z=-.62;root.add(halo);
+ halo.rotation.x=Math.PI/2;halo.position.z=-1.72;root.add(halo);
  const halo2=new THREE.Mesh(new THREE.TorusGeometry(2.25,.008,8,180),
   new THREE.MeshBasicMaterial({color:0x887dff,transparent:true,opacity:.17}));
- halo2.rotation.y=Math.PI/2;halo2.position.z=-.8;root.add(halo2);
+ halo2.rotation.y=Math.PI/2;halo2.position.z=-1.86;root.add(halo2);
 
  // A faint spherical "nucleus" volume gives the specimen a laboratory context.
  const nucleus=new THREE.Mesh(new THREE.SphereGeometry(2.9,48,36),
-  new THREE.MeshBasicMaterial({color:0x2e82a8,wireframe:true,transparent:true,opacity:.035}));
+  new THREE.MeshBasicMaterial({color:0x2e82a8,transparent:true,opacity:.018,side:THREE.BackSide}));
  nucleus.position.z=-1.2;root.add(nucleus);
 }
 function makeGene(){
