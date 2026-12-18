@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Genetics Explorer — 3D Biology Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#07111d;--panel:rgba(10,24,39,.88);--line:rgba(125,211,252,.2);--cyan:#67e8f9;--blue:#60a5fa;--muted:#a8bacb;--text:#eff8ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0%,#12314b 0%,#07111d 55%,#040a12 100%);color:var(--text);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}
+#app{height:100dvh;display:grid;grid-template-rows:auto 1fr}
+header{z-index:3;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);background:rgba(4,12,22,.72);backdrop-filter:blur(16px)}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#0e7490,#4f46e5);font-size:21px;box-shadow:0 0 28px #22d3ee35}.brand h1{font-size:16px;margin:0;letter-spacing:.04em}.brand p{margin:2px 0 0;color:var(--muted);font-size:11px}
+nav{display:flex;gap:8px;flex-wrap:wrap}.tab,.action{border:1px solid var(--line);color:#c9d8e7;background:#102236;padding:9px 13px;border-radius:10px;font:inherit;cursor:pointer;transition:.2s}.tab:hover,.action:hover{border-color:#67e8f9aa;background:#14324b}.tab.active{color:#06121d;background:var(--cyan);border-color:var(--cyan);font-weight:750}
+main{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;padding:14px}
+.stage{position:relative;min-height:0;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#163653 0%,#091827 48%,#050c15 100%);box-shadow:0 20px 80px #0005}
+#scene{position:absolute;inset:0}#scene canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;z-index:2;pointer-events:none}.top-left{top:18px;left:18px}.eyebrow{color:var(--cyan);font-size:10px;letter-spacing:.18em;text-transform:uppercase;font-weight:800}.scene-title{font-size:clamp(21px,3vw,32px);font-weight:800;margin:4px 0}.scene-sub{max-width:430px;color:#b6c9da;font-size:12px}
+.hint{bottom:16px;left:18px;color:#b8cad9;font-size:11px;background:#061321b8;padding:8px 11px;border:1px solid var(--line);border-radius:9px}
+.controls{right:16px;top:16px;display:flex;gap:7px;pointer-events:auto}.controls button{width:36px;height:36px;padding:0;font-size:15px}.action:focus-visible,.tab:focus-visible,.item:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.side{min-height:0;display:flex;flex-direction:column;gap:12px;overflow:auto}.panel{border:1px solid var(--line);border-radius:16px;background:var(--panel);backdrop-filter:blur(14px);padding:16px;box-shadow:0 12px 35px #0003}
+.panel h2{font-size:14px;margin:0 0 10px;letter-spacing:.02em}.panel p{color:#c1d0de;margin:0 0 10px;font-size:12px}.selected{display:flex;align-items:center;gap:10px;margin-bottom:10px}.dot{width:10px;height:10px;border-radius:50%;background:var(--cyan);box-shadow:0 0 14px var(--cyan)}.selected strong{font-size:15px}.tag{margin-left:auto;font-size:9px;color:var(--cyan);border:1px solid #67e8f944;padding:4px 7px;border-radius:20px;text-transform:uppercase;letter-spacing:.1em}
+#detail{min-height:100px}.facts{display:grid;gap:8px;margin-top:12px}.fact{padding:9px 10px;border-radius:10px;background:#10263a;border:1px solid #8ddcff18;color:#c7d7e5;font-size:11px}.fact b{color:#effaff}
+.list{display:grid;gap:7px}.item{width:100%;text-align:left;display:flex;align-items:center;gap:9px;border:1px solid #8ddcff20;background:#0c1c2c;color:#d7e7f4;border-radius:10px;padding:9px 10px;cursor:pointer;font:inherit;font-size:11px}.item:hover,.item.active{border-color:#67e8f9aa;background:#12314a}.item span:first-child{color:var(--cyan);font-size:15px;width:18px;text-align:center}.item small{margin-left:auto;color:#8fa6b9}
+.progress{height:4px;background:#183047;border-radius:10px;overflow:hidden;margin-top:12px}.progress i{display:block;width:33%;height:100%;background:linear-gradient(90deg,#22d3ee,#818cf8);border-radius:10px}
+.footer-note{font-size:10px!important;color:#849bad!important;margin-top:auto}
+@media(max-width:850px){body{overflow:auto}#app{height:auto;min-height:100dvh;grid-template-rows:auto 1fr}header{align-items:flex-start;flex-direction:column;padding:12px 14px}nav{width:100%;display:grid;grid-template-columns:repeat(4,1fr)}.tab{padding:9px 5px;font-size:11px}main{grid-template-columns:1fr;padding:9px;gap:9px}.stage{height:54vh;min-height:350px}.side{display:grid;grid-template-columns:1fr 1fr;overflow:visible}.panel:first-child{grid-column:1/-1}.footer-note{grid-column:1/-1}}
+@media(max-width:520px){.controls{right:9px;top:9px;gap:5px}.controls button{width:32px;height:32px}.side{grid-template-columns:1fr}.panel:first-child{grid-column:auto}.stage{height:52vh;min-height:330px}.scene-sub{max-width:280px}.hint{max-width:75%;font-size:10px}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="app">
+<header>
+ <div class="brand"><div class="logo">🧬</div><div><h1>GENETICS EXPLORER</h1><p>Interactive 3D Biology Laboratory · Learn by exploring</p></div></div>
+ <nav aria-label="Explore biology">
+  <button class="tab active" data-mode="chromosome">01 · Chromosome</button>
+  <button class="tab" data-mode="gene">02 · Gene</button>
+  <button class="tab" data-mode="dna">03 · DNA molecule</button>
+  <button class="tab" data-mode="gametes">04 · Gamete formation</button>
+ </nav>
+</header>
+<main>
+ <section class="stage" aria-label="Interactive 3D model">
+  <div id="scene"></div>
+  <div class="hud top-left"><div class="eyebrow" id="eyebrow">LEVEL 01 / STRUCTURE</div><div class="scene-title" id="sceneTitle">Chromosome</div><div class="scene-sub" id="sceneSub">Explore the packed structure that organizes DNA inside a cell.</div></div>
+  <div class="hud controls">
+   <button class="action" id="zoomIn" title="Zoom in" aria-label="Zoom in">＋</button>
+   <button class="action" id="zoomOut" title="Zoom out" aria-label="Zoom out">－</button>
+   <button class="action" id="reset" title="Reset camera" aria-label="Reset camera">↺</button>
+   <button class="action" id="spin" title="Toggle slow rotation" aria-label="Toggle slow rotation">⟳</button>
+  </div>
+  <div class="hud hint">Drag to rotate · Scroll or pinch to zoom · Select a glowing structure to inspect</div>
+ </section>
+ <aside class="side">
+  <section class="panel">
+   <div class="eyebrow">SPECIMEN DETAILS</div>
+   <div class="selected"><span class="dot"></span><strong id="partName">Chromosome</strong><span class="tag" id="partTag">Overview</span></div>
+   <p id="detail">A chromosome is a long DNA molecule packaged with proteins. This model shows a duplicated chromosome, made of two sister chromatids joined at a centromere.</p>
+   <div class="facts" id="facts">
+    <div class="fact"><b>Chromatin:</b> DNA wrapped around proteins called histones.</div>
+    <div class="fact"><b>Sister chromatids:</b> Two matching copies formed after DNA replication.</div>
+   </div>
+  </section>
+  <section class="panel">
+   <h2>Explore structures</h2>
+   <div class="list" id="structureList"></div>
+  </section>
+  <section class="panel">
+   <h2>Continue your journey</h2>
+   <p>Follow the biological scale from a whole chromosome to a gene and then to the DNA double helix.</p>
+   <button class="action" id="next" style="width:100%;color:#06121d;background:var(--cyan);font-weight:800">Explore genes →</button>
+   <div class="progress"><i id="progress"></i></div>
+  </section>
+  <p class="footer-note">Educational schematic models. Shapes and proportions are simplified for learning; real chromosomes and DNA are far more complex.</p>
+ </aside>
+</main>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const mount=document.querySelector('#scene');
+const scene=new THREE.Scene();
+scene.fog=new THREE.FogExp2(0x071421,.045);
+const camera=new THREE.PerspectiveCamera(42,1,.1,100);
+camera.position.set(0,.15,8.4);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.15;
+mount.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=.06;controls.minDistance=3.2;controls.maxDistance=14;
+controls.target.set(0,0,0);
+scene.add(new THREE.HemisphereLight(0xbfeaff,0x15233a,1.8));
+const ambientFill=new THREE.AmbientLight(0x7897c7,.42);scene.add(ambientFill);
+const key=new THREE.PointLight(0x56dfff,78,30);key.position.set(4,5,5);key.castShadow=true;scene.add(key);
+const fill=new THREE.PointLight(0x7c7cff,35,25);fill.position.set(-4,-2,3);scene.add(fill);
+const rim=new THREE.PointLight(0x27e0b5,28,20);rim.position.set(0,3,-5);scene.add(rim);
+const grid=new THREE.GridHelper(18,36,0x1b5975,0x14334a);grid.position.y=-2.5;grid.material.transparent=true;grid.material.opacity=.22;scene.add(grid);
+const starGeo=new THREE.BufferGeometry(),starPos=[];
+for(let i=0;i<550;i++){starPos.push((Math.random()-.5)*24,(Math.random()-.5)*16,(Math.random()-.5)*16-3)}
+starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPos,3));
+const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0x7bc9ed,size:.018,transparent:true,opacity:.65}));scene.add(stars);
+
+const root=new THREE.Group();scene.add(root);
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+let mode='chromosome',selected=null,spin=false,interactive=[];
+const mats={
+ cyan:new THREE.MeshStandardMaterial({color:0x38d9f2,metalness:.25,roughness:.28,emissive:0x063c54,emissiveIntensity:.5}),
+ blue:new THREE.MeshStandardMaterial({color:0x648bff,metalness:.22,roughness:.3,emissive:0x101d68,emissiveIntensity:.4}),
+ purple:new THREE.MeshStandardMaterial({color:0xa78bfa,metalness:.2,roughness:.3,emissive:0x32105d,emissiveIntensity:.35}),
+ pink:new THREE.MeshStandardMaterial({color:0xf472b6,metalness:.18,roughness:.32,emissive:0x551038,emissiveIntensity:.35}),
+ gold:new THREE.MeshStandardMaterial({color:0xfbbf24,metalness:.55,roughness:.25,emissive:0x5a3000,emissiveIntensity:.35}),
+ green:new THREE.MeshStandardMaterial({color:0x4ade80,metalness:.2,roughness:.3,emissive:0x104c28,emissiveIntensity:.35}),
+ dark:new THREE.MeshStandardMaterial({color:0x24465f,metalness:.35,roughness:.45})
+};
+const info={
+ chromosome:[
+  ['Sister chromatids','Two identical copies of a replicated chromosome. They remain attached until they separate during cell division.','Structure'],
+  ['Centromere','The constricted region where sister chromatids are held together. A protein structure called the kinetochore assembles here during cell division.','Region'],
+  ['Telomere','A protective DNA-protein cap at the end of a chromosome. Telomeres help protect chromosome ends from damage and loss of important sequence.','End region'],
+  ['Chromatin','DNA associated with proteins, especially histones. Packaging DNA as chromatin helps fit it inside the nucleus and regulate access to genes.','Material']
+ ],
+ gene:[
+  ['Gene','A gene is a stretch of DNA that contributes to a functional product, usually a protein or a functional RNA. Not all DNA is part of a gene.','DNA region'],
+  ['Regulatory region','DNA sequences that help control when, where and how strongly a gene is used. They can be near or far from the gene they regulate.','Control'],
+  ['Coding sequence','For a protein-coding gene, this sequence specifies the amino-acid order in a protein, read in groups of three DNA bases in the coding process.','Sequence'],
+  ['Promoter','A DNA region where transcription machinery assembles to begin making an RNA copy of a gene.','Start region']
+ ],
+ dna:[
+  ['DNA double helix','DNA usually consists of two antiparallel nucleotide strands twisted into a double helix. The sugar-phosphate backbones are on the outside.','Molecule'],
+  ['A–T base pair','Adenine (A) pairs with thymine (T) in standard DNA through two hydrogen bonds.','Base pair'],
+  ['G–C base pair','Guanine (G) pairs with cytosine (C) in standard DNA through three hydrogen bonds.','Base pair'],
+  ['Sugar-phosphate backbone','Alternating deoxyribose sugars and phosphate groups form each strand’s outer backbone. Bases project inward.','Backbone']
+ ],
+ gametes:[
+  ['Before meiosis: DNA replication','A diploid germ cell copies its DNA during interphase. Each chromosome now consists of two sister chromatids. The chromosome number has not doubled; the DNA amount has.','Preparation'],
+  ['Meiosis I: Prophase I','Homologous chromosomes pair. In crossing over, non-sister chromatids can exchange corresponding DNA segments, creating new allele combinations.','Division I'],
+  ['Meiosis I: Metaphase I','Homologous chromosome pairs line up at the cell equator. Their orientation is random, contributing to independent assortment.','Division I'],
+  ['Meiosis I: Anaphase I','Homologous chromosomes separate and move to opposite poles. Sister chromatids remain joined at their centromeres.','Division I'],
+  ['After Meiosis I','The cell divides into two haploid cells. Each chromosome is still duplicated, with two sister chromatids.','Division I'],
+  ['Meiosis II','Chromosomes line up individually. Sister chromatids separate, then the cells divide again. This division is similar to mitosis, but starts with haploid cells.','Division II'],
+  ['Spermatogenesis','In typical human sperm production, one primary spermatocyte undergoes meiosis to produce four haploid spermatids. They then mature into sperm cells.','Sperm pathway'],
+  ['Oogenesis','In typical human egg development, meiosis has unequal divisions: most cytoplasm stays in one large cell. The outcome is one large haploid ovum (after meiosis is completed) and small polar bodies.','Egg pathway'],
+  ['Fertilization','A haploid sperm and a haploid egg contribute one set of chromosomes each. Their nuclei unite to form a diploid zygote, restoring the species’ usual chromosome number.','After meiosis']
+ ]
+};
+function clearRoot(){
+ while(root.children.length){
+  const o=root.children[0];
+  root.remove(o);
+  o.traverse?.(x=>{if(x.geometry)x.geometry.dispose();if(x.material){for(const m of (Array.isArray(x.material)?x.material:[x.material]))m.dispose() }});
+ }
+ interactive=[];selected=null;
+}
+function addMesh(geo,mat,pos,name,description){const m=new THREE.Mesh(geo,mat);m.position.set(...pos);m.name=name;m.userData.part=name;m.castShadow=true;m.receiveShadow=true;root.add(m);if(description)interactive.push(m);return m}
+function tube(points,radius,mat,name,segments=100){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const m=addMesh(new THREE.TubeGeometry(curve,segments,radius,12,false),mat,[0,0,0],name,true);return m}
+function sphere(pos,scale,mat,name){const m=addMesh(new THREE.SphereGeometry(1,24,18),mat,pos,name,true);m.scale.set(...scale);return m}
+function makeChromosome(){
+ // Duplicated metaphase chromosome: two sister chromatids, each with a short and long arm.
+ // The shape is a teaching model, not a literal atomic-scale reconstruction.
+ const chromosomeGroup=new THREE.Group();
+ root.add(chromosomeGroup);
+
+ const sisterSpecs=[
+  {side:-1,name:'Sister chromatid A',color:0x27c7e8,edge:0x8defff},
+  {side: 1,name:'Sister chromatid B',color:0x657dff,edge:0xb8a8ff}
+ ];
+
+ function taperedChromatid(side,spec){
+  // A single continuous chromatid runs from its upper telomere, through
+  // the centromere, to its lower telomere.
+  const points=[
+   new THREE.Vector3(-side*1.32, 2.02, 0),
+   new THREE.Vector3(-side*1.18, 1.58, .015),
+   new THREE.Vector3(-side*.92, .94, .035),
+   new THREE.Vector3(-side*.50, .34, .045),
+   new THREE.Vector3(-side*.22, .08, .055),
+   new THREE.Vector3(side*.22,-.08, .055),
+   new THREE.Vector3(side*.50,-.34, .045),
+   new THREE.Vector3(side*.92,-.94, .035),
+   new THREE.Vector3(side*1.18,-1.58, .015),
+   new THREE.Vector3(side*1.32,-2.02, 0)
+  ];
+  const curve=new THREE.CatmullRomCurve3(points,false,'centripetal',.35);
+  const segments=240, radial=32;
+  const frames=curve.computeFrenetFrames(segments,false);
+  const positions=[],normals=[],indices=[],uvs=[];
+  for(let i=0;i<=segments;i++){
+   const t=i/segments, center=curve.getPointAt(t);
+   const armFactor=Math.min(1,Math.max(.08,Math.abs(t-.5)*2.2));
+   const endTaper=Math.min(1,Math.max(.08,Math.min(t,1-t)*10));
+   const radius=(.205+.055*armFactor)*Math.min(1,endTaper)+.012;
+   for(let j=0;j<=radial;j++){
+    const v=j/radial*Math.PI*2;
+    const normal=frames.normals[i].clone().multiplyScalar(Math.cos(v))
+      .add(frames.binormals[i].clone().multiplyScalar(Math.sin(v)));
+    const point=center.clone().addScaledVector(normal,radius);
+    positions.push(point.x,point.y,point.z);
+    normals.push(normal.x,normal.y,normal.z);
+    uvs.push(j/radial,t);
+    if(i<segments&&j<radial){
+     const a=i*(radial+1)+j,b=a+radial+1;
+     indices.push(a,b,a+1,b,b+1,a+1);
+    }
+   }
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+  geometry.setIndex(indices);
+  const material=new THREE.MeshPhysicalMaterial({
+   color:spec.color,metalness:.28,roughness:.24,clearcoat:.9,clearcoatRoughness:.18,
+   emissive:spec.color,emissiveIntensity:.10
+  });
+  const body=addMesh(geometry,material,[0,0,0],spec.name,true);
+  body.userData.part='Sister chromatids';
+
+  // Two subtle longitudinal highlight grooves follow the chromatid's surface.
+  for(const angle of [.75,Math.PI+.75]){
+   const groove=[];
+   for(let i=3;i<segments-3;i+=2){
+    const t=i/segments,c=curve.getPointAt(t);
+    const idx=Math.min(segments,Math.max(0,i));
+    const n=frames.normals[idx].clone().multiplyScalar(Math.cos(angle))
+      .add(frames.binormals[idx].clone().multiplyScalar(Math.sin(angle)));
+    const radius=(.205+.055*Math.min(1,Math.max(.08,Math.abs(t-.5)*2.2)))*
+      Math.min(1,Math.max(.08,Math.min(t,1-t)*10))+.018;
+    const q=c.clone().addScaledVector(n,radius+.006);
+    groove.push([q.x,q.y,q.z]);
+   }
+   tube(groove,.012,new THREE.MeshStandardMaterial({
+    color:spec.edge,metalness:.25,roughness:.2,emissive:spec.edge,emissiveIntensity:.16
+   }),spec.name+' surface detail',180);
+  }
+
+  // Fine nucleosome-like beads sit along the outer-facing arm edges as a visual
+  // cue for chromatin packaging; they are not intended as exact molecular scale.
+  for(let arm=0;arm<2;arm++){
+   for(let k=0;k<8;k++){
+    const t=arm===0?.08+k*.045:.58+k*.045;
+    const c=curve.getPointAt(t);
+    const outward=new THREE.Vector3(side*.10,0,.99).normalize();
+    const beadPos=c.clone().addScaledVector(outward,.225);
+    const bead=addMesh(new THREE.SphereGeometry(.052,14,10),
+      new THREE.MeshPhysicalMaterial({color:k%2?0xf2b8ff:0xf8d27a,metalness:.25,roughness:.28,clearcoat:.7}),
+      [beadPos.x,beadPos.y,beadPos.z],'Chromatin',true);
+    bead.userData.part='Chromatin';
+   }
+  }
+
+  // Telomere caps at both ends of this sister chromatid.
+  for(const t of [0,1]){
+   const end=curve.getPointAt(t);
+   const cap=addMesh(new THREE.SphereGeometry(.105,24,16),
+    new THREE.MeshPhysicalMaterial({color:0xff70b7,metalness:.22,roughness:.2,emissive:0x6e1744,emissiveIntensity:.3}),
+    [end.x,end.y,end.z],'Telomere',true);
+   cap.userData.part='Telomere';
+  }
+ }
+
+ sisterSpecs.forEach(s=>taperedChromatid(s.side,s));
+
+ // Centromere: narrow central joining region with paired kinetochore plates.
+ const centromereMat=new THREE.MeshPhysicalMaterial({
+  color:0xffc857,metalness:.58,roughness:.2,clearcoat:1,
+  emissive:0x71420b,emissiveIntensity:.25
+ });
+ const constriction=addMesh(new THREE.SphereGeometry(1,40,28),centromereMat,[0,0,.09],'Centromere',true);
+ constriction.scale.set(.30,.30,.25);
+ constriction.userData.part='Centromere';
+ for(const side of [-1,1]){
+  const plate=addMesh(new THREE.SphereGeometry(1,28,20),centromereMat,[side*.23,0,.29],'Kinetochore',true);
+  plate.scale.set(.105,.19,.075);
+  plate.userData.part='Centromere';
+ }
+
+ // A quiet specimen-stage halo frames the chromosome without crossing the model.
+ const haloMat=new THREE.MeshBasicMaterial({color:0x56d9f4,transparent:true,opacity:.22});
+ const halo=new THREE.Mesh(new THREE.TorusGeometry(2.48,.012,8,180),haloMat);
+ halo.rotation.x=Math.PI/2;halo.position.z=-.62;root.add(halo);
+ const halo2=new THREE.Mesh(new THREE.TorusGeometry(2.25,.008,8,180),
+  new THREE.MeshBasicMaterial({color:0x887dff,transparent:true,opacity:.17}));
+ halo2.rotation.y=Math.PI/2;halo2.position.z=-.8;root.add(halo2);
+
+ // A faint spherical "nucleus" volume gives the specimen a laboratory context.
+ const nucleus=new THREE.Mesh(new THREE.SphereGeometry(2.9,48,36),
+  new THREE.MeshBasicMaterial({color:0x2e82a8,wireframe:true,transparent:true,opacity:.035}));
+ nucleus.position.z=-1.2;root.add(nucleus);
+}
+function makeGene(){
+ // stylized chromosome segment and highlighted gene region
+ tube([[-.4,1.8,0],[-.25,1.2,0],[0,.6,0],[.2,0,0],[.35,-.6,0],[.55,-1.2,0],[.7,-1.8,0]],.3,mats.blue,'Chromosome segment');
+ const gene=sphere([.05,.15,.22],[.48,.75,.38],mats.green,'Gene');gene.material=mats.green;
+ const promoter=sphere([-.28,1.05,.25],[.36,.19,.2],mats.gold,'Promoter');
+ const regulator=sphere([.56,-.95,.22],[.42,.22,.2],mats.purple,'Regulatory region');
+ // gene body as connected luminous blocks
+ for(let i=0;i<5;i++){const y=.58-i*.22;const block=addMesh(new THREE.BoxGeometry(.16,.13,.18),i%2?mats.green:mats.cyan,[.1,y,.48],'Coding sequence',true);block.rotation.z=-.15}
+ // labels represented as small markers
+ sphere([.05,.15,.65],[.08,.08,.08],mats.gold,'Gene');
+}
+function makeDNA(){
+ // A faint, selectable envelope represents the complete double-helix molecule.
+ const envelope=addMesh(
+  new THREE.SphereGeometry(1.72,32,24),
+  new THREE.MeshBasicMaterial({color:0x67e8f9,transparent:true,opacity:.025,depthWrite:false,side:THREE.DoubleSide}),
+  [0,0,0],'DNA double helix',true
+ );
+ envelope.renderOrder=1;
+ const turns=3.5,steps=220,r=.92,height=4.2;
+ const strandA=[],strandB=[];
+ for(let i=0;i<=steps;i++){const t=i/steps,ang=t*Math.PI*2*turns,y=(t-.5)*height;strandA.push([r*Math.cos(ang),y,r*Math.sin(ang)]);strandB.push([-r*Math.cos(ang),y,-r*Math.sin(ang)])}
+ tube(strandA,.075,mats.cyan,'Sugar-phosphate backbone',260);tube(strandB,.075,mats.pink,'Sugar-phosphate backbone',260);
+ for(let i=0;i<32;i++){
+  const t=i/31,ang=t*Math.PI*2*turns,y=(t-.5)*height;
+  const a=[r*Math.cos(ang),y,r*Math.sin(ang)],b=[-r*Math.cos(ang),y,-r*Math.sin(ang)];
+  const mid=[(a[0]+b[0])/2,y,(a[2]+b[2])/2];
+  const pairmat=i%4===0?mats.gold:i%4===1?mats.green:i%4===2?mats.purple:mats.blue;
+  const bar=addMesh(new THREE.CylinderGeometry(.045,.045,1.82,10),pairmat,mid,i%2===0?'A–T base pair':'G–C base pair',true);
+  bar.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(b[0]-a[0],0,b[2]-a[2]).normalize());
+  sphere(a,[.105,.105,.105],mats.cyan,'Sugar-phosphate backbone');
+  sphere(b,[.105,.105,.105],mats.pink,'Sugar-phosphate backbone');
+ }
+}
+function makeGametes(){
+ // Compare the two common human gamete-production pathways.
+ // Spermatogenesis typically yields four sperm; oogenesis yields one large ovum
+ // and polar bodies because the meiotic divisions distribute cytoplasm unequally.
+ const membraneMat=new THREE.MeshStandardMaterial({color:0x55dff2,metalness:.15,roughness:.28,emissive:0x063d51,emissiveIntensity:.6});
+ const spermHeadMat=new THREE.MeshStandardMaterial({color:0x60a5fa,metalness:.22,roughness:.25,emissive:0x102d65,emissiveIntensity:.5});
+ const eggMat=new THREE.MeshStandardMaterial({color:0xf472b6,metalness:.12,roughness:.3,emissive:0x59163b,emissiveIntensity:.38});
+ const polarMat=new THREE.MeshStandardMaterial({color:0xfbbf24,metalness:.2,roughness:.3,emissive:0x573600,emissiveIntensity:.35});
+ // Four simplified sperm cells on the left: head plus flagellum.
+ const spermPositions=[[-3.0,.65,0],[-1.8,.65,0],[-3.0,-.65,0],[-1.8,-.65,0]];
+ spermPositions.forEach(([x,y,z],i)=>{
+  const head=sphere([x,y,z],[.17,.22,.15],spermHeadMat,'Sperm cell');
+  const tail=tube([[x,y-.18,z],[x+.05,y-.48,z],[x+.18,y-.75,z],[x+.12,y-1.02,z]],.025,membraneMat,'Sperm flagellum',24);
+ });
+ // One large ovum and small polar bodies on the right, showing unequal cytoplasmic division.
+ sphere([2.15,0,0],[.82,.82,.72],eggMat,'Ovum');
+ const zona=new THREE.Mesh(new THREE.SphereGeometry(.91,32,24),new THREE.MeshBasicMaterial({color:0xf9a8d4,transparent:true,opacity:.13,wireframe:true}));
+ zona.position.set(2.15,0,0);root.add(zona);
+ sphere([2.15,0,.76],[.16,.16,.12],mats.gold,'Ovum nucleus');
+ const polarPositions=[[1.25,1.12,.1],[3.0,.95,.1],[3.05,-.8,.1]];
+ polarPositions.forEach(pos=>sphere(pos,[.17,.17,.15],polarMat,'Polar body'));
+ // Faint grouping rings.
+ for(const [x,r] of [[-2.4,1.65],[2.15,1.35]]){
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(r,.012,6,100),new THREE.MeshBasicMaterial({color:0x4b9fbd,transparent:true,opacity:.38}));
+  ring.position.set(x,0,-.25);root.add(ring);
+ }
+}
+const sceneCopy={
+ chromosome:['LEVEL 01 / STRUCTURE','Chromosome','Explore the packed structure that organizes DNA inside a cell.'],
+ gene:['LEVEL 02 / DNA REGION','Gene','Zoom in on a gene: a meaningful stretch of DNA with a biological function.'],
+ dna:['LEVEL 03 / MOLECULE','DNA double helix','Inspect the twisted two-strand molecule and its complementary base pairs.'],
+ gametes:['LEVEL 04 / CELL DIVISION','Gamete formation','Follow meiosis: DNA replication, homologous chromosome separation, sister chromatid separation and haploid gametes.']
+};
+function selectPart(name){
+ selected=name;
+ const entry=info[mode].find(x=>x[0]===name)||info[mode][0];
+ document.querySelector('#partName').textContent=entry[0];
+ document.querySelector('#partTag').textContent=entry[2];
+ document.querySelector('#detail').textContent=entry[1];
+ document.querySelector('#facts').innerHTML=mode==='dna'
+ ? '<div class="fact"><b>Base pairing:</b> A pairs with T, and G pairs with C.</div><div class="fact"><b>Direction:</b> The two DNA strands run in opposite directions (antiparallel).</div>'
+ : mode==='gene'
+ ? '<div class="fact"><b>Expression:</b> Cells use information in genes to make functional RNA or proteins.</div><div class="fact"><b>Variation:</b> Differences in DNA sequence can affect gene function.</div>'
+ : mode==='gametes'
+ ? '<div class="fact"><b>Meiosis I:</b> Homologous chromosomes separate; sister chromatids stay together.</div><div class="fact"><b>Meiosis II:</b> Sister chromatids separate, producing four haploid products in the typical simplified model.</div><div class="fact"><b>Human example:</b> Sperm and egg each carry 23 chromosomes; fertilization restores 46 in the zygote.</div>'
+ : '<div class="fact"><b>Human cells:</b> Most have 46 chromosomes arranged in 23 pairs.</div><div class="fact"><b>Packaging:</b> DNA is wrapped around histone proteins to form chromatin.</div>';
+ document.querySelectorAll('.item').forEach(el=>el.classList.toggle('active',el.dataset.name===name));
+}
+function setMode(next){
+ mode=next;clearRoot();
+ if(mode==='chromosome')makeChromosome();if(mode==='gene')makeGene();if(mode==='dna')makeDNA();if(mode==='gametes')makeGametes();
+ const c=sceneCopy[mode];document.querySelector('#eyebrow').textContent=c[0];document.querySelector('#sceneTitle').textContent=c[1];document.querySelector('#sceneSub').textContent=c[2];
+ document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
+ const list=document.querySelector('#structureList');list.innerHTML='';
+ info[mode].forEach((entry,i)=>{const b=document.createElement('button');b.className='item';b.dataset.name=entry[0];b.innerHTML=`<span>${['✦','◈','◇','◎'][i]}</span><span>${entry[0]}</span><small>Inspect ↗</small>`;b.addEventListener('click',()=>{selectPart(entry[0]);focusOn(entry[0])});list.appendChild(b)});
+ document.querySelector('#next').textContent=mode==='chromosome'?'Explore genes →':mode==='gene'?'Explore DNA →':mode==='dna'?'Explore gametes →':'Back to chromosome ↺';
+ document.querySelector('#progress').style.width=mode==='chromosome'?'25%':mode==='gene'?'50%':mode==='dna'?'75%':'100%';
+ const defaults={chromosome:'Sister chromatids',gene:'Gene',dna:'DNA double helix',gametes:'Before meiosis: DNA replication'};
+ selectPart(defaults[mode]);
+ camera.position.set(0,mode==='gene'?.6:mode==='gametes'?0:.15,mode==='dna'?8.4:mode==='gene'?7.3:mode==='gametes'?9.5:8.4);controls.target.set(0,0,0);controls.update();
+}
+function focusOn(name){
+ const obj=interactive.find(o=>o.userData.part===name);if(!obj)return;
+ const p=new THREE.Vector3();obj.getWorldPosition(p);controls.target.copy(p);camera.position.lerp(new THREE.Vector3(p.x+1.6,p.y+1.2,p.z+5),.35);
+}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+document.querySelector('#next').addEventListener('click',()=>setMode(mode==='chromosome'?'gene':mode==='gene'?'dna':mode==='dna'?'gametes':'chromosome'));
+document.querySelector('#reset').addEventListener('click',()=>{controls.target.set(0,0,0);camera.position.set(0,mode==='gene'?.6:mode==='gametes'?0:.15,mode==='dna'?8.4:mode==='gene'?7.3:mode==='gametes'?9.5:8.4);controls.update()});
+document.querySelector('#zoomIn').addEventListener('click',()=>{const direction=new THREE.Vector3().subVectors(camera.position,controls.target);direction.multiplyScalar(.82);camera.position.copy(controls.target).add(direction);controls.update()});
+document.querySelector('#zoomOut').addEventListener('click',()=>{const direction=new THREE.Vector3().subVectors(camera.position,controls.target);direction.multiplyScalar(1.22);camera.position.copy(controls.target).add(direction);controls.update()});
+document.querySelector('#spin').addEventListener('click',e=>{spin=!spin;e.currentTarget.style.color=spin?'#67e8f9':''});
+renderer.domElement.addEventListener('pointerdown',e=>{const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(interactive,false);if(hits.length){const name=hits[0].object.userData.part;selectPart(name)}});
+function resize(){const w=mount.clientWidth,h=mount.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
+new ResizeObserver(resize).observe(mount);resize();setMode('chromosome');
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const dt=clock.getDelta();if(spin)root.rotation.y+=dt*.22;controls.update();renderer.render(scene,camera)}
+animate();
+</script>
+</body>
+</html>
