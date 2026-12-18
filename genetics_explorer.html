@@ -240,27 +240,39 @@ function makeChromosome(){
 
   // Conceptual DNA double helix, shown inside the translucent chromatid.
   // This is an educational visualization of packaged DNA, not a literal scale model.
-  const helixA=[],helixB=[],helixSteps=200,helixRadius=.17;
+  // Keep the DNA on the camera-facing interior side of each translucent
+  // chromatid. The earlier version sat on the hidden side of the tube for
+  // common camera angles, making the helix appear absent.
+  const helixA=[],helixB=[],helixSteps=240,helixRadius=.145;
   for(let i=0;i<=helixSteps;i++){
-   const t=.08+.84*i/helixSteps,idx=Math.min(segments,Math.max(0,Math.round(t*segments)));
+   const t=.055+.89*i/helixSteps,idx=Math.min(segments,Math.max(0,Math.round(t*segments)));
    const c=curve.getPointAt(t),n=frames.normals[idx],b=frames.binormals[idx];
-   const angle=t*Math.PI*2*17+(spec.side<0?0:Math.PI*.35);
-   const offsetA=n.clone().multiplyScalar(Math.cos(angle)*helixRadius).addScaledVector(b,Math.sin(angle)*helixRadius);
-   const offsetB=offsetA.clone().multiplyScalar(-1);
+   const facing=(Math.abs(n.z)>=Math.abs(b.z)?n:b).clone();
+   if(facing.z<0) facing.negate();
+   const sideAxis=n.clone().addScaledVector(facing,-n.dot(facing));
+   if(sideAxis.lengthSq()<1e-5) sideAxis.copy(b).addScaledVector(facing,-b.dot(facing));
+   sideAxis.normalize();
+   const secondAxis=new THREE.Vector3().crossVectors(curve.getTangentAt(t),sideAxis).normalize();
+   const angle=t*Math.PI*2*15+(spec.side<0?0:Math.PI*.35);
+   const offsetA=facing.clone().multiplyScalar(.105)
+     .addScaledVector(sideAxis,Math.cos(angle)*helixRadius)
+     .addScaledVector(secondAxis,Math.sin(angle)*helixRadius);
+   const offsetB=facing.clone().multiplyScalar(.105).addScaledVector(offsetA.clone().sub(facing.clone().multiplyScalar(.105)),-1);
    helixA.push(c.clone().add(offsetA));helixB.push(c.clone().add(offsetB));
   }
-  const dnaMatA=new THREE.MeshStandardMaterial({color:0xff315f,emissive:0x7a0826,emissiveIntensity:.5,metalness:.22,roughness:.24});
-  const dnaMatB=new THREE.MeshStandardMaterial({color:0x55c9ff,emissive:0x064a88,emissiveIntensity:.55,metalness:.2,roughness:.22});
+  const dnaMatA=new THREE.MeshStandardMaterial({color:0xff174f,emissive:0x9b082f,emissiveIntensity:1.05,metalness:.12,roughness:.2});
+  const dnaMatB=new THREE.MeshStandardMaterial({color:0x38caff,emissive:0x075b9b,emissiveIntensity:1.0,metalness:.1,roughness:.2});
   const dnaCurveA=new THREE.CatmullRomCurve3(helixA),dnaCurveB=new THREE.CatmullRomCurve3(helixB);
-  root.add(new THREE.Mesh(new THREE.TubeGeometry(dnaCurveA,420,.027,10,false),dnaMatA));
-  root.add(new THREE.Mesh(new THREE.TubeGeometry(dnaCurveB,420,.027,10,false),dnaMatB));
-  const rungMat=new THREE.MeshStandardMaterial({color:0xff8ac2,emissive:0x6b1746,emissiveIntensity:.28,roughness:.3});
-  for(let i=8;i<helixSteps-8;i+=12){
+  const strandA=new THREE.Mesh(new THREE.TubeGeometry(dnaCurveA,520,.043,12,false),dnaMatA);
+  const strandB=new THREE.Mesh(new THREE.TubeGeometry(dnaCurveB,520,.043,12,false),dnaMatB);
+  strandA.renderOrder=4;strandB.renderOrder=4;root.add(strandA,strandB);
+  const rungMat=new THREE.MeshStandardMaterial({color:0xffb0dc,emissive:0x9c2867,emissiveIntensity:.55,roughness:.26});
+  for(let i=8;i<helixSteps-8;i+=10){
    const a=helixA[i],b=helixB[i],delta=new THREE.Vector3().subVectors(b,a),length=delta.length();
-   const rung=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,length,8),rungMat);
+   const rung=new THREE.Mesh(new THREE.CylinderGeometry(.021,.021,length,10),rungMat);
    rung.position.copy(a).add(b).multiplyScalar(.5);
    rung.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
-   root.add(rung);
+   rung.renderOrder=4;root.add(rung);
   }
 
   // Two subtle longitudinal highlight grooves follow the chromatid's surface.
