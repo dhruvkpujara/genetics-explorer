@@ -50,20 +50,20 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const stage=document.querySelector('#stage');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x050b19);scene.fog=new THREE.FogExp2(0x050b19,.026);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x050b19);scene.fog=new THREE.FogExp2(0x050b19,.012);
 const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,180);camera.position.set(0,1.5,52);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;stage.appendChild(renderer.domElement);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.55;stage.appendChild(renderer.domElement);
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.055;controls.minDistance=22;controls.maxDistance=64;controls.target.set(0,0,0);controls.autoRotate=false;controls.autoRotateSpeed=.55;controls.enablePan=true;
-scene.add(new THREE.HemisphereLight(0x9fcfff,0x10152f,2.0));
-const key=new THREE.PointLight(0x62dfff,85,60);key.position.set(8,8,10);scene.add(key);
-const fill=new THREE.PointLight(0x9875ff,75,55);fill.position.set(-9,-2,-8);scene.add(fill);
-const rim=new THREE.PointLight(0x65ffc9,42,45);rim.position.set(1,-8,7);scene.add(rim);
+scene.add(new THREE.HemisphereLight(0xc6eaff,0x26305b,3.1));
+const key=new THREE.PointLight(0x62dfff,145,70);key.position.set(8,8,10);scene.add(key);
+const fill=new THREE.PointLight(0x9875ff,125,65);fill.position.set(-9,-2,-8);scene.add(fill);
+const rim=new THREE.PointLight(0x65ffc9,85,55);rim.position.set(1,-8,7);scene.add(rim);
 const root=new THREE.Group();scene.add(root);
-const mat=(color,metalness=.25,roughness=.28,emissive=0x000000)=>new THREE.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:.28});
-const phosphate=mat(0x47c9ef,.55,.22,0x073b60),sugar=mat(0x9b8cff,.4,.25,0x26105b);
-const baseM={A:mat(0xffb65f,.35,.24,0x5b2600),T:mat(0x48cfff,.35,.24,0x003d60),G:mat(0xb194ff,.35,.24,0x30136b),C:mat(0x65e5b2,.35,.24,0x064c36)};
-const bondMat=mat(0xb8f6df,.1,.35,0x2b8d70);
+const mat=(color,metalness=.25,roughness=.28,emissive=0x000000)=>new THREE.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:.62});
+const phosphate=mat(0x47c9ef,.55,.22,0x0b78a5),sugar=mat(0x9b8cff,.4,.25,0x4930a0);
+const baseM={A:mat(0xffb65f,.35,.24,0x9a4b0b),T:mat(0x48cfff,.35,.24,0x0879b0),G:mat(0xb194ff,.35,.24,0x6240b0),C:mat(0x65e5b2,.35,.24,0x087b54)};
+const bondMat=mat(0xc7ffe9,.05,.3,0x45cfa1);
 const sphereGeo=new THREE.SphereGeometry(1,20,14);
 function ball(parent,position,radius,material,name){const m=new THREE.Mesh(sphereGeo,material);m.position.copy(position);m.scale.setScalar(radius);m.userData.part=name;parent.add(m);return m}
 function rod(parent,a,b,r,material,name){const d=new THREE.Vector3().subVectors(b,a);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),12),material);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.userData.part=name;parent.add(m);return m}
