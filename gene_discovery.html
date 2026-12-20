@@ -76,6 +76,16 @@ for(const strand of [points[0],points[1]]){
  const mesh=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),280,.155,12,false),geneRegionMat.clone());
  mesh.userData.feature='blueprint';mesh.userData.featureRail=true;mesh.userData.selectableFeature=true;root.add(mesh);featureRailMeshes.push(mesh);
 }
+// Crisp transverse boundary markers make the illustrative gene body's
+// start and end readable from different camera angles without enclosing
+// unrelated DNA in a large cylindrical cage.
+const geneBoundaryMat=new THREE.MeshBasicMaterial({color:0x68e6ff,transparent:true,opacity:.92,depthWrite:false});
+for(const y of [-5.58,6.20]){
+ const boundary=new THREE.Mesh(new THREE.TorusGeometry(2.42,.045,10,96),geneBoundaryMat.clone());
+ boundary.rotation.x=Math.PI/2;boundary.position.y=y;
+ boundary.userData.feature='blueprint';boundary.userData.featureRail=true;boundary.userData.selectableFeature=true;
+ root.add(boundary);featureRailMeshes.push(boundary);
+}
 const helixA=[],helixB=[];for(let i=0;i<=count;i++){const t=i/count*turns*Math.PI*2,y=(i-(count-1)/2)*step;helixA.push(new THREE.Vector3(rad*Math.cos(t),y,rad*Math.sin(t)));helixB.push(new THREE.Vector3(rad*Math.cos(t+Math.PI),y,rad*Math.sin(t+Math.PI)))}
 const geneStart=-4.3,geneEnd=4.3;
 const regionMat=new THREE.MeshBasicMaterial({color:0x68e6ff,transparent:true,opacity:.055,depthWrite:false});
