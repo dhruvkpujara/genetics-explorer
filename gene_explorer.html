@@ -131,9 +131,9 @@ function applyHighlight(part){
   const active=object.userData.part===part;
   if('emissiveIntensity' in object.material)object.material.emissiveIntensity=active?.95:(object.userData.baseEmissive??.28);
   if(object.userData.pair&&object.material.transparent)object.material.opacity=active?.32:(object.userData.baseOpacity??.012);
-  if(object.userData.part===part)object.scale.setScalar(object.userData.originalScale??1.08);
-  else if(object.userData.originalScale)object.scale.setScalar(object.userData.originalScale);
-  if(!object.userData.originalScale)object.userData.originalScale=object.scale.x;
+  if(!object.userData.originalScale)object.userData.originalScale=object.scale.clone();
+  if(active)object.scale.copy(object.userData.originalScale).multiplyScalar(1.08);
+  else object.scale.copy(object.userData.originalScale);
  });
 }
 function selectPart(part){
