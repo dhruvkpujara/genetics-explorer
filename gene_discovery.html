@@ -70,27 +70,25 @@ function addFeatureRail(feature,start,end){
  }
 }
 for(const [feature,ranges] of Object.entries(featureRanges))for(const [start,end] of ranges)addFeatureRail(feature,start,end);
-const geneRegionMat=new THREE.MeshStandardMaterial({color:0x68e6ff,emissive:0x145b7b,emissiveIntensity:.5,transparent:true,opacity:.5,roughness:.25});
+const geneRegionMat=new THREE.MeshStandardMaterial({color:0x68e6ff,emissive:0x38dfff,emissiveIntensity:1.05,transparent:true,opacity:.78,roughness:.25});
 for(const strand of [points[0],points[1]]){
  const pts=strand.slice(7,46);
- const mesh=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),280,.155,12,false),geneRegionMat.clone());
+ const mesh=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),280,.17,12,false),geneRegionMat.clone());
  mesh.userData.feature='blueprint';mesh.userData.featureRail=true;mesh.userData.selectableFeature=true;root.add(mesh);featureRailMeshes.push(mesh);
 }
 // Crisp transverse boundary markers make the illustrative gene body's
 // start and end readable from different camera angles without enclosing
 // unrelated DNA in a large cylindrical cage.
-const geneBoundaryMat=new THREE.MeshBasicMaterial({color:0x68e6ff,transparent:true,opacity:.92,depthWrite:false});
+const geneBoundaryMat=new THREE.MeshBasicMaterial({color:0x68e6ff,transparent:true,opacity:1,depthWrite:false});
 for(const y of [-5.12,6.67]){
- const boundary=new THREE.Mesh(new THREE.TorusGeometry(2.42,.045,10,96),geneBoundaryMat.clone());
+ const boundary=new THREE.Mesh(new THREE.TorusGeometry(2.42,.075,12,128),geneBoundaryMat.clone());
  boundary.rotation.x=Math.PI/2;boundary.position.y=y;
  boundary.userData.feature='blueprint';boundary.userData.featureRail=true;boundary.userData.selectableFeature=true;
  root.add(boundary);featureRailMeshes.push(boundary);
 }
 const helixA=[],helixB=[];for(let i=0;i<=count;i++){const t=i/count*turns*Math.PI*2,y=(i-(count-1)/2)*step;helixA.push(new THREE.Vector3(rad*Math.cos(t),y,rad*Math.sin(t)));helixB.push(new THREE.Vector3(rad*Math.cos(t+Math.PI),y,rad*Math.sin(t+Math.PI)))}
 const geneStart=-4.3,geneEnd=4.3;
-const regionMat=new THREE.MeshBasicMaterial({color:0x68e6ff,transparent:true,opacity:.055,depthWrite:false});
-const halo=new THREE.Mesh(new THREE.CylinderGeometry(2.65,2.65,12.25,64,1,true),regionMat);halo.position.y=.775;root.add(halo);
-const outline=new THREE.Mesh(new THREE.CylinderGeometry(2.7,2.7,12.3,64,1,true),new THREE.MeshBasicMaterial({color:0x68e6ff,transparent:true,opacity:.24,wireframe:true}));outline.position.y=.775;root.add(outline);
+// The gene body is bounded by two transverse cyan rings; avoid a full-height cage.
 const dustGeo=new THREE.BufferGeometry(),dust=[];for(let i=0;i<700;i++){const rr=THREE.MathUtils.randFloat(10,31),a=Math.random()*Math.PI*2,b=Math.acos(THREE.MathUtils.randFloatSpread(2));dust.push(rr*Math.sin(b)*Math.cos(a),rr*Math.cos(b),rr*Math.sin(b)*Math.sin(a))}dustGeo.setAttribute('position',new THREE.Float32BufferAttribute(dust,3));scene.add(new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0x6e9ecb,size:.035,transparent:true,opacity:.5})));
 const descriptions={
  blueprint:['Gene anatomy / overview','A gene is a DNA sequence','The highlighted DNA segment represents an illustrative gene locus: a promoter and transcribed region containing exons and introns. It is a teaching model, not a real genomic location or to genomic scale.',['The promoter helps position transcription machinery.','Exons and introns are copied into the initial RNA transcript; introns are usually spliced out.']],
