@@ -80,7 +80,7 @@ for(const strand of [points[0],points[1]]){
 // start and end readable from different camera angles without enclosing
 // unrelated DNA in a large cylindrical cage.
 const geneBoundaryMat=new THREE.MeshBasicMaterial({color:0x68e6ff,transparent:true,opacity:.92,depthWrite:false});
-for(const y of [-5.58,6.20]){
+for(const y of [-5.12,6.67]){
  const boundary=new THREE.Mesh(new THREE.TorusGeometry(2.42,.045,10,96),geneBoundaryMat.clone());
  boundary.rotation.x=Math.PI/2;boundary.position.y=y;
  boundary.userData.feature='blueprint';boundary.userData.featureRail=true;boundary.userData.selectableFeature=true;
