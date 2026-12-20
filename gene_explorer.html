@@ -140,16 +140,16 @@ function applyHighlight(part){
   const active=memberships.includes(part);
   if(object.material.color&&object.userData.baseColor){
    object.material.color.copy(object.userData.baseColor);
-   if(!active)object.material.color.multiplyScalar(.48);
+   if(!active)object.material.color.multiplyScalar(.82);
   }
   if(object.material.emissive&&object.userData.baseEmissiveColor){
    object.material.emissive.copy(object.userData.baseEmissiveColor);
-   if(active)object.material.emissive.lerp(new THREE.Color(part==='backbone'?0x55eaff:part==='bases'?0xffc477:part==='pairs'?0xc7a4ff:0x8df0c2),.16);
+   if(active)object.material.emissive.lerp(new THREE.Color(part==='backbone'?0x42cde8:part==='bases'?0xffb85c:part==='pairs'?0xb99aff:0x72dfb3),.07);
   }
-  if('emissiveIntensity' in object.material)object.material.emissiveIntensity=active?.82:.42;
+  if('emissiveIntensity' in object.material)object.material.emissiveIntensity=active?.24:.12;
   if(object.userData.pair&&object.material.transparent)object.material.opacity=active?.72:(object.userData.baseOpacity??.012);
   if(!object.userData.originalScale)object.userData.originalScale=object.scale.clone();
-  if(active)object.scale.copy(object.userData.originalScale).multiplyScalar(1.16);
+  if(active&&part!=='backbone')object.scale.copy(object.userData.originalScale).multiplyScalar(1.07);
   else object.scale.copy(object.userData.originalScale);
  });
 }
