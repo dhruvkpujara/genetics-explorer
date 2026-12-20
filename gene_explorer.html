@@ -51,10 +51,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const stage=document.querySelector('#stage');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x050b19);scene.fog=new THREE.FogExp2(0x050b19,.012);
-const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,180);camera.position.set(0,1.5,33);
+const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,180);camera.position.set(0,1.5,25);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.9;stage.appendChild(renderer.domElement);
-const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.055;controls.minDistance=14;controls.maxDistance=52;controls.target.set(0,0,0);controls.autoRotate=false;controls.autoRotateSpeed=.55;controls.enablePan=true;
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.055;controls.minDistance=12;controls.maxDistance=46;controls.target.set(0,0,0);controls.autoRotate=false;controls.autoRotateSpeed=.55;controls.enablePan=true;
 scene.add(new THREE.HemisphereLight(0xe0f4ff,0x343d70,4.2));
 const key=new THREE.PointLight(0x62dfff,220,85);key.position.set(8,8,10);scene.add(key);
 const fill=new THREE.PointLight(0x9875ff,185,75);fill.position.set(-9,-2,-8);scene.add(fill);
@@ -164,7 +164,7 @@ renderer.domElement.addEventListener('pointerup',e=>{
  press=null;
 });
 document.querySelector('#rotate').addEventListener('click',e=>{auto=!auto;controls.autoRotate=auto;e.currentTarget.classList.toggle('active',auto)});
-document.querySelector('#reset').addEventListener('click',()=>{camera.position.set(0,1.5,33);controls.target.set(0,0,0);controls.update()});
+document.querySelector('#reset').addEventListener('click',()=>{camera.position.set(0,1.5,25);controls.target.set(0,0,0);controls.update()});
 function resize(){
  camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();
