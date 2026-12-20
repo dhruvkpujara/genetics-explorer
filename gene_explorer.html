@@ -74,8 +74,8 @@ for(let i=0;i<bpCount;i++){
  const p1=new THREE.Vector3(radius*Math.cos(t),y,radius*Math.sin(t));
  const p2=new THREE.Vector3(radius*Math.cos(t+Math.PI),y,radius*Math.sin(t+Math.PI));
  strandPoints[0].push(p1);strandPoints[1].push(p2);
- const sugar1=p1.clone().multiplyScalar(.84).add(new THREE.Vector3(0,y*.0,0));
- const sugar2=p2.clone().multiplyScalar(.84);
+ const sugar1=new THREE.Vector3(p1.x*.84,y,p1.z*.84);
+ const sugar2=new THREE.Vector3(p2.x*.84,y,p2.z*.84);
  ball(root,p1,.24,phosphate,'backbone');ball(root,p2,.24,phosphate,'backbone');
  ball(root,sugar1,.19,sugar,'backbone');ball(root,sugar2,.19,sugar,'backbone');
  rod(root,p1,sugar1,.085,phosphate,'backbone');rod(root,p2,sugar2,.085,phosphate,'backbone');
@@ -115,7 +115,7 @@ const info={
  pairs:['Complementary base pairs','Adenine pairs with thymine, while guanine pairs with cytosine. This complementary matching helps DNA store and copy genetic information.'],
  bonds:['Hydrogen bonds','A–T pairs form two hydrogen bonds; G–C pairs form three. These interactions help hold the two strands together while allowing them to separate when needed.']
 };
-function selectPart(part){selected=part;document.querySelectorAll('.hotspot').forEach(b=>b.classList.toggle('selected',b.dataset.part===part));const [title,desc]=info[part];document.querySelector('#detail').innerHTML='<div class="tag">Molecular feature</div><h3>'+title+'</h3><p>'+desc+'</p>';root.traverse(o=>{if(o.isMesh&&o.userData.part){const on=o.userData.part===part;o.material=o.material.clone();if(o.material.emissive)o.material.emissiveIntensity=on?.8:.22;o.scale.multiplyScalar(on?1.025:1)}})}
+function selectPart(part){selected=part;document.querySelectorAll('.hotspot').forEach(b=>b.classList.toggle('selected',b.dataset.part===part));const [title,desc]=info[part];document.querySelector('#detail').innerHTML='<div class="tag">Molecular feature</div><h3>'+title+'</h3><p>'+desc+'</p>';}
 document.querySelectorAll('.hotspot').forEach(b=>b.addEventListener('click',()=>selectPart(b.dataset.part)));
 renderer.domElement.addEventListener('pointerdown',e=>{pointer.x=e.clientX/innerWidth*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(root.children,true);const hit=hits.find(h=>h.object.userData.pair||h.object.userData.part);if(hit){const pair=hit.object.userData.pair;if(pair){document.querySelector('#detail').innerHTML='<div class="tag">Base pair '+pair.index+'</div><h3>'+pair.a+' — '+pair.b+'</h3><p>'+pair.a+' pairs with '+pair.b+' through '+pair.bonds+' hydrogen bonds. Explore the molecular hotspots to learn about each component.</p>';selectPart('pairs')}}});
 document.querySelector('#rotate').addEventListener('click',e=>{auto=!auto;controls.autoRotate=auto;e.currentTarget.classList.toggle('active',auto)});
