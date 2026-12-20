@@ -137,27 +137,26 @@ function applyHighlight(part){
  const glowColor=new THREE.Color(part==='backbone'?0x48dcff:part==='bases'?0xffbd70:part==='pairs'?0xc3a5ff:0x8df0c2);
  root.traverse(object=>{
   if(!object.isMesh||!object.material)return;
-  // Pair markers are invisible raycast targets only; never reveal them as
-  // oversized white spheres when the base-pair hotspot is selected.
+  // Pair markers are invisible raycast targets only; never reveal them.
   if(object.userData.pair)return;
   const memberships=object.userData.parts||[object.userData.part];
   const active=memberships.includes(part);
+  // Preserve each component's native colour (including the two distinct
+  // backbone rails); use a restrained emissive lift for the active feature.
   if(object.material.color&&object.userData.baseColor){
    object.material.color.copy(object.userData.baseColor);
-   if(active)object.material.color.lerp(glowColor,.24);
-   else object.material.color.multiplyScalar(.62);
+   if(active)object.material.color.lerp(glowColor,.10);
   }
   if(object.material.emissive&&object.userData.baseEmissiveColor){
    object.material.emissive.copy(object.userData.baseEmissiveColor);
-   if(active)object.material.emissive.lerp(glowColor,.72);
-   else object.material.emissive.lerp(new THREE.Color(0x071426),.55);
+   if(active)object.material.emissive.lerp(glowColor,.42);
   }
   if('emissiveIntensity' in object.material){
-   object.material.emissiveIntensity=active?2.15:.16;
+   object.material.emissiveIntensity=active?.72:.10;
   }
   if(!object.userData.originalScale)object.userData.originalScale=object.scale.clone();
-  if(active)object.scale.copy(object.userData.originalScale).multiplyScalar(1.055);
-  else object.scale.copy(object.userData.originalScale);
+  object.scale.copy(object.userData.originalScale);
+  if(active)object.scale.multiplyScalar(1.025);
  });
 }
 function selectPart(part){
