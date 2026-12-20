@@ -85,8 +85,8 @@ for(let i=0;i<bpCount;i++){
  const g1=new THREE.Group();g1.position.copy(base1);g1.rotation.y=-t;root.add(g1);
  const g2=new THREE.Group();g2.position.copy(base2);g2.rotation.y=-t-Math.PI;root.add(g2);
  const shape=new THREE.OctahedronGeometry(.34,1);
- const m1=new THREE.Mesh(shape,baseM[a]);m1.scale.set(1.0,.72,.52);m1.userData.part='bases';g1.add(m1);
- const m2=new THREE.Mesh(shape,baseM[b]);m2.scale.set(1.0,.72,.52);m2.userData.part='bases';g2.add(m2);
+ const m1=new THREE.Mesh(shape,baseM[a]);m1.scale.set(1.0,.72,.52);m1.userData.part='bases';m1.userData.parts=['bases','pairs'];g1.add(m1);
+ const m2=new THREE.Mesh(shape,baseM[b]);m2.scale.set(1.0,.72,.52);m2.userData.part='bases';m2.userData.parts=['bases','pairs'];g2.add(m2);
  const pairMid=base1.clone().lerp(base2,.5);
  const bondCount=(a==='A'?2:3);
  // Show the hydrogen bonds as separate, readable molecular bridges.
@@ -95,10 +95,12 @@ for(let i=0;i<bpCount;i++){
   const f=(j+1)/(bondCount+1);
   const center=base1.clone().lerp(base2,f);
   const half=axis.clone().normalize().multiplyScalar(.105);
-  rod(root,center.clone().sub(half),center.clone().add(half),.055,bondMat,'bonds');
-  ball(root,center,.065,bondMat,'bonds');
+  const hbond=rod(root,center.clone().sub(half),center.clone().add(half),.055,bondMat,'bonds');
+  hbond.userData.parts=['bonds','pairs'];
+  const hnode=ball(root,center,.065,bondMat,'bonds');hnode.userData.parts=['bonds','pairs'];
  }
- rod(root,sugar1,base1,.095,baseM[a],'bases');rod(root,sugar2,base2,.095,baseM[b],'bases');
+ const link1=rod(root,sugar1,base1,.095,baseM[a],'bases');link1.userData.parts=['bases','pairs'];
+ const link2=rod(root,sugar2,base2,.095,baseM[b],'bases');link2.userData.parts=['bases','pairs'];
  // Store a selectable molecular marker at each base-pair rung.
  const marker=ball(root,pairMid,.13,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.012}),'pairs');
  marker.userData.pair={index:i+1,a,b,bonds:bondCount};
@@ -114,10 +116,10 @@ const ringMat=new THREE.MeshBasicMaterial({color:0x367aa3,transparent:true,opaci
 for(let y of [-9,0,9]){const ring=new THREE.Mesh(new THREE.TorusGeometry(4.6,.012,6,120),ringMat);ring.rotation.x=Math.PI/2;ring.position.y=y;scene.add(ring)}
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let selected='backbone',auto=false;
 const info={
- backbone:['Sugar–phosphate backbone','Two alternating sugar and phosphate chains form the outside rails of the DNA double helix. The strands run in opposite directions (antiparallel).'],
- bases:['Nitrogenous bases','DNA uses four bases: adenine (A), thymine (T), guanine (G) and cytosine (C). Each base attaches to a deoxyribose sugar.'],
- pairs:['Complementary base pairs','Adenine pairs with thymine, while guanine pairs with cytosine. This complementary matching helps DNA store and copy genetic information.'],
- bonds:['Hydrogen bonds','A–T pairs form two hydrogen bonds; G–C pairs form three. These interactions help hold the two strands together while allowing them to separate when needed.']
+ backbone:['Sugar–phosphate backbone','The outside rails are made of repeating deoxyribose sugars and phosphate groups joined by phosphodiester bonds. The two strands run antiparallel: one 5′→3′ and the other 3′→5′. The bases attach to the sugars and point inward.'],
+ bases:['Nitrogenous bases','The four DNA bases are adenine (A) and guanine (G), the purines with two fused rings, and cytosine (C) and thymine (T), the pyrimidines with one ring. Each base is attached to the 1′ carbon of deoxyribose by a glycosidic bond.'],
+ pairs:['Complementary base pairs','Adenine pairs with thymine (A–T), and guanine pairs with cytosine (G–C). Their shapes and hydrogen-bonding patterns fit together in the double helix. A–T has two hydrogen bonds; G–C has three.'],
+ bonds:['Hydrogen bonds','Hydrogen bonds form between complementary bases across the helix: two between A and T, and three between G and C. They stabilize base pairing, while the many bonds can be separated during DNA replication and transcription.']
 };
 // Give each mesh its own material instance so hotspot emphasis never mutates
 // a material shared by unrelated molecular components.
@@ -127,16 +129,27 @@ root.traverse(object=>{
  if(Array.isArray(object.material))object.material=object.material.map(m=>m.clone());
  else if(object.material)object.material=object.material.clone();
  if(object.material&&'emissiveIntensity' in object.material)object.userData.baseEmissive=object.material.emissiveIntensity;
+ if(object.material&&object.material.color)object.userData.baseColor=object.material.color.clone();
+ if(object.material&&object.material.emissive)object.userData.baseEmissiveColor=object.material.emissive.clone();
  if(object.material&&'opacity' in object.material)object.userData.baseOpacity=object.material.opacity;
 });
 function applyHighlight(part){
  root.traverse(object=>{
   if(!object.isMesh||!object.material)return;
-  const active=object.userData.part===part;
-  if('emissiveIntensity' in object.material)object.material.emissiveIntensity=active?1.65:(object.userData.baseEmissive??.95);
-  if(object.userData.pair&&object.material.transparent)object.material.opacity=active?.68:(object.userData.baseOpacity??.012);
+  const memberships=object.userData.parts||[object.userData.part];
+  const active=memberships.includes(part);
+  if(object.material.color&&object.userData.baseColor){
+   object.material.color.copy(object.userData.baseColor);
+   if(!active)object.material.color.multiplyScalar(.48);
+  }
+  if(object.material.emissive&&object.userData.baseEmissiveColor){
+   object.material.emissive.copy(object.userData.baseEmissiveColor);
+   if(active)object.material.emissive.lerp(new THREE.Color(part==='backbone'?0x55eaff:part==='bases'?0xffc477:part==='pairs'?0xc7a4ff:0x8df0c2),.48);
+  }
+  if('emissiveIntensity' in object.material)object.material.emissiveIntensity=active?2.1:.18;
+  if(object.userData.pair&&object.material.transparent)object.material.opacity=active?.72:(object.userData.baseOpacity??.012);
   if(!object.userData.originalScale)object.userData.originalScale=object.scale.clone();
-  if(active)object.scale.copy(object.userData.originalScale).multiplyScalar(1.12);
+  if(active)object.scale.copy(object.userData.originalScale).multiplyScalar(1.16);
   else object.scale.copy(object.userData.originalScale);
  });
 }
