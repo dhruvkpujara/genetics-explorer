@@ -48,12 +48,12 @@ scene.add(new THREE.HemisphereLight(0xdff5ff,0x343d70,3.1));const key=new THREE.
 const root=new THREE.Group();scene.add(root);const materials={cyan:new THREE.MeshStandardMaterial({color:0x6edfff,emissive:0x145b7b,emissiveIntensity:.7,roughness:.28}),violet:new THREE.MeshStandardMaterial({color:0xb6a0ff,emissive:0x493080,emissiveIntensity:.65,roughness:.3}),promoter:new THREE.MeshStandardMaterial({color:0xffbd70,emissive:0x8b4c12,emissiveIntensity:.55}),exon:new THREE.MeshStandardMaterial({color:0x8df0c2,emissive:0x176f50,emissiveIntensity:.6}),intron:new THREE.MeshStandardMaterial({color:0xb6a0ff,emissive:0x493080,emissiveIntensity:.55}),regulatory:new THREE.MeshStandardMaterial({color:0xff8fb8,emissive:0x842c55,emissiveIntensity:.55}),bond:new THREE.MeshStandardMaterial({color:0xb8f8ed,emissive:0x236f68,emissiveIntensity:.55})};
 function sphere(parent,pos,r,mat,feature){const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),mat);m.position.copy(pos);m.userData.feature=feature;parent.add(m);return m}
 function tube(points,r,mat,feature){const c=new THREE.CatmullRomCurve3(points);const m=new THREE.Mesh(new THREE.TubeGeometry(c,260,r,10,false),mat);m.userData.feature=feature;root.add(m);return m}
-function rod(a,b,r,mat,feature){const d=b.clone().sub(a),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),8),mat);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.userData.feature=feature;root.add(m);return m}
+function rod(a,b,r,mat,feature,index){const d=b.clone().sub(a),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),8),mat);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.userData.feature=feature;m.userData.index=index;root.add(m);return m}
 const count=48,turns=4.2,rad=2.25,step=.31,points=[[],[]],rungs=[];
 for(let i=0;i<count;i++){const t=i/count*turns*Math.PI*2,y=(i-(count-1)/2)*step;const a=new THREE.Vector3(rad*Math.cos(t),y,rad*Math.sin(t)),b=new THREE.Vector3(rad*Math.cos(t+Math.PI),y,rad*Math.sin(t+Math.PI));points[0].push(a);points[1].push(b);
  const feature=i<7?'regulatory':i<12?'promoter':(i>=12&&i<19)||(i>=27&&i<34)||(i>=41&&i<46)?'exon':'intron';
- const rungMat=materials.bond;rod(a.clone().lerp(b,.42),a.clone().lerp(b,.58),.045,rungMat,feature);
- sphere(root,a,.105,materials.cyan,'backbone');sphere(root,b,.105,materials.violet,'backbone');
+ const rungMat=materials.bond;rod(a.clone().lerp(b,.42),a.clone().lerp(b,.58),.045,rungMat,feature,i+1);
+ const strandA=sphere(root,a,.105,materials.cyan,'backbone');strandA.userData.index=i+1;const strandB=sphere(root,b,.105,materials.violet,'backbone');strandB.userData.index=i+1;
  const marker=sphere(root,a.clone().lerp(b,.5),.17,materials[feature],feature);marker.userData.index=i+1;marker.userData.selectableFeature=true;rungs.push(marker);
 }
 tube(points[0],.12,materials.cyan,'backbone');tube(points[1],.12,materials.violet,'backbone');
@@ -92,26 +92,29 @@ const descriptions={
 let selected='blueprint';const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let press=null;
 const original=new Map();root.traverse(o=>{if(o.isMesh&&o.material){o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();original.set(o,{color:o.material.color?.clone(),emissive:o.material.emissive?.clone(),intensity:o.material.emissiveIntensity,opacity:o.material.opacity,transparent:o.material.transparent,scale:o.scale.clone()})}});
 function highlight(feature){
+ // Restore each component from its captured material state, then apply one
+ // unambiguous selection. The gene overview is limited to the illustrative
+ // gene body (indices 8–46); upstream regulatory DNA remains separate.
  root.traverse(o=>{
   if(!o.isMesh||!o.material)return;
   const base=original.get(o);if(!base)return;
-  const f=o.userData.feature;
-  const inGene=o.userData.index>=8&&o.userData.index<=46;
+  const f=o.userData.feature,index=o.userData.index;
+  const inGeneBody=Number.isInteger(index)&&index>=8&&index<=46;
   const active=feature==='blueprint'
-   ? (f==='blueprint'||inGene||(['exon','intron','promoter','regulatory'].includes(f)&&o.userData.index==null))
+   ? (f==='blueprint'||inGeneBody)
    : f===feature;
   const mats=Array.isArray(o.material)?o.material:[o.material];
   mats.forEach(mat=>{
-   if(base.color){mat.color.copy(base.color);if(!active)mat.color.lerp(new THREE.Color(0x071326),feature==='blueprint'?.72:.9)}
-   if(base.emissive){mat.emissive.copy(base.emissive);if(!active)mat.emissive.multiplyScalar(.018)}
-   mat.emissiveIntensity=active?2.35:.012;
+   if(base.color){mat.color.copy(base.color);if(!active)mat.color.lerp(new THREE.Color(0x061020),.88)}
+   if(base.emissive){mat.emissive.copy(base.emissive);if(!active)mat.emissive.multiplyScalar(.012)}
+   mat.emissiveIntensity=active?(o.userData.featureRail?2.8:2.05):.01;
    mat.transparent=true;
-   mat.opacity=active?(base.opacity??1):(o.userData.featureRail?.008:.13);
-   mat.depthWrite=active?base.transparent===true?false:true:false;
+   mat.opacity=active?(o.userData.featureRail?Math.max(base.opacity??1,.94):(base.opacity??1)):(o.userData.featureRail?.012:.10);
+   mat.depthWrite=active?!(base.transparent===true):false;
   });
  });
- halo.material.opacity=feature==='blueprint'?.2:.006;
- outline.material.opacity=feature==='blueprint'?.82:.008;
+ halo.material.opacity=feature==='blueprint'?.19:.004;
+ outline.material.opacity=feature==='blueprint'?.76:.004;
 }
 function select(feature){selected=feature;document.querySelectorAll('.gene').forEach(b=>b.classList.toggle('selected',b.dataset.gene===feature));const d=descriptions[feature];document.querySelector('#detail').innerHTML='<div class="tag">'+d[0]+'</div><h3>'+d[1]+'</h3><p>'+d[2]+'</p><div class="facts">'+d[3].map(x=>'<div class="fact">'+x+'</div>').join('')+'</div>';highlight(feature)}
 document.querySelectorAll('.gene').forEach(b=>b.addEventListener('click',()=>select(b.dataset.gene)));
