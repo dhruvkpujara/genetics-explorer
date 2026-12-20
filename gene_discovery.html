@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050b19">
+<title>Gene Discovery — Genetics Explorer</title>
+<style>
+:root{color-scheme:dark;--bg:#050b19;--panel:rgba(10,20,42,.82);--line:rgba(130,190,255,.2);--cyan:#68e6ff;--violet:#b6a0ff;--muted:#9db1d1;--green:#8df0c2;--gold:#ffbd70}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#eef6ff}
+#stage{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,transparent 18%,rgba(3,7,18,.12) 65%,rgba(3,7,18,.78) 100%)}
+.topbar{position:fixed;z-index:3;top:0;left:0;right:0;padding:22px 26px;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;pointer-events:none}
+.brand,.top-actions{pointer-events:auto}.eyebrow{font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:var(--cyan);font-weight:800}.brand h1{font-size:clamp(22px,3vw,34px);letter-spacing:-.045em;margin:5px 0 0;font-weight:750}.brand p{margin:5px 0;color:var(--muted);font-size:12px;letter-spacing:.04em}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}button{font:inherit;cursor:pointer;color:inherit}.action{border:1px solid var(--line);background:rgba(10,20,42,.76);backdrop-filter:blur(14px);border-radius:12px;padding:10px 13px;font-size:12px;color:#d9eaff;transition:.2s;text-decoration:none}.action:hover,.action.active{border-color:rgba(104,230,255,.65);background:rgba(38,91,126,.32);color:white}
+.panel{position:fixed;z-index:3;left:24px;top:50%;transform:translateY(-40%);width:min(300px,calc(100vw - 40px));padding:17px;border:1px solid var(--line);border-radius:18px;background:var(--panel);backdrop-filter:blur(20px);box-shadow:0 18px 60px #0007}
+.panel h2{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#9db4d8;margin:0 0 12px}.gene-list{display:grid;gap:7px}.gene{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid transparent;background:transparent;padding:10px;border-radius:11px;color:#c9d9f1;font-size:12px}.gene:hover,.gene.selected{background:rgba(92,155,214,.14);border-color:rgba(104,230,255,.25);color:white}.gene i{width:9px;height:9px;border-radius:50%;background:var(--gene);box-shadow:0 0 14px var(--gene);flex:none}.gene small{margin-left:auto;color:#91a6c8;font-size:10px}
+.detail{margin-top:13px;padding:13px;border-radius:13px;background:rgba(1,8,23,.52);border:1px solid rgba(130,190,255,.13)}.tag{font-size:9px;letter-spacing:.2em;color:var(--cyan);text-transform:uppercase}.detail h3{font-size:16px;margin:6px 0}.detail p{font-size:11px;line-height:1.55;color:#a8bad5;margin:0}.facts{display:grid;gap:7px;margin-top:10px}.fact{font-size:10px;line-height:1.45;color:#b6c8e2;padding:8px 9px;border-radius:9px;background:rgba(80,130,180,.08)}
+.stage-label{position:fixed;z-index:2;left:50%;top:22%;transform:translateX(-50%);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#b6c8e2;white-space:nowrap;text-shadow:0 2px 10px #000}
+.legend{position:fixed;right:24px;bottom:25px;z-index:3;padding:13px 15px;border:1px solid var(--line);border-radius:15px;background:var(--panel);backdrop-filter:blur(18px);display:flex;gap:13px;flex-wrap:wrap}.legend span{display:flex;align-items:center;gap:7px;color:#b6c8e2;font-size:10px;letter-spacing:.04em}.swatch{width:8px;height:8px;border-radius:50%}
+.hint{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);z-index:2;color:#9db1cf;font-size:11px;letter-spacing:.1em;text-transform:uppercase;text-align:center;white-space:nowrap;pointer-events:none}
+.loading{position:fixed;inset:0;display:grid;place-items:center;background:#050b19;z-index:10;transition:opacity .5s}.loading.hide{opacity:0;pointer-events:none}.loader{width:34px;height:34px;border:2px solid #183451;border-top-color:var(--cyan);border-radius:50%;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:760px){.topbar{padding:15px}.brand p{max-width:185px;line-height:1.4}.top-actions{max-width:145px}.action{padding:9px 10px;font-size:10px}.panel{left:12px;top:auto;bottom:76px;transform:none;width:min(255px,calc(100vw - 24px));padding:12px}.gene{padding:7px;font-size:11px}.detail{margin-top:8px;padding:9px}.detail p{font-size:10px}.facts{gap:5px}.fact{font-size:9px;padding:6px}.legend{right:12px;bottom:14px;padding:9px;gap:8px;max-width:calc(100vw - 285px)}.legend span{font-size:8px}.hint{bottom:15px;left:auto;right:14px;transform:none;font-size:8px;max-width:calc(100vw - 285px);white-space:normal;text-align:right}.stage-label{top:17%;font-size:8px}}
+@media(max-width:430px){.panel{width:218px}.legend{max-width:calc(100vw - 238px)}.legend span{font-size:7px}.stage-label{top:19%}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="stage"></div><div class="vignette"></div><div class="loading" id="loading"><div class="loader"></div></div>
+<header class="topbar"><div class="brand"><div class="eyebrow">GENETICS EXPLORER / FIELD 02</div><h1>GENE <span style="color:var(--cyan)">DISCOVERY</span></h1><p>Find a gene. Explore the instructions inside DNA.</p></div><div class="top-actions"><a class="action" href="./gene_explorer.html">← DNA Universe</a><button class="action" id="rotate">⟳ Auto rotate</button><button class="action" id="reset">Reset view</button></div></header>
+<aside class="panel"><h2>Gene explorer</h2><div class="gene-list">
+<button class="gene selected" data-gene="blueprint"><i style="--gene:#68e6ff"></i>Gene region <small>Overview</small></button>
+<button class="gene" data-gene="promoter"><i style="--gene:#ffbd70"></i>Promoter <small>Control</small></button>
+<button class="gene" data-gene="exon"><i style="--gene:#8df0c2"></i>Exons <small>Kept</small></button>
+<button class="gene" data-gene="intron"><i style="--gene:#b6a0ff"></i>Introns <small>Removed</small></button>
+<button class="gene" data-gene="regulatory"><i style="--gene:#ff8fb8"></i>Regulatory DNA <small>Switches</small></button>
+</div><div class="detail" id="detail"><div class="tag">Gene anatomy / overview</div><h3>A gene is a DNA sequence</h3><p>A gene is a region of DNA whose sequence contributes to a functional product, such as an RNA molecule or a protein. The highlighted stretch is an illustrative teaching model, not a real genomic location.</p><div class="facts"><div class="fact"><b>Explore:</b> Select a feature to illuminate it on the DNA.</div><div class="fact"><b>Remember:</b> Not every gene makes a protein; some genes produce functional RNA.</div></div></div></aside>
+<div class="stage-label" id="stageLabel">Illustrative gene locus · not to genomic scale</div>
+<div class="legend"><span><i class="swatch" style="background:#ffbd70"></i>Promoter</span><span><i class="swatch" style="background:#8df0c2"></i>Exon</span><span><i class="swatch" style="background:#b6a0ff"></i>Intron</span><span><i class="swatch" style="background:#ff8fb8"></i>Regulatory</span></div>
+<div class="hint">Drag to orbit · scroll or pinch to zoom · select a gene feature</div>
+<script type="module">
+import * as THREE from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const stage=document.querySelector('#stage'),scene=new THREE.Scene();scene.background=new THREE.Color(0x050b19);scene.fog=new THREE.FogExp2(0x050b19,.012);
+const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,180);camera.position.set(0,.5,24);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.65;stage.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.055;controls.minDistance=10;controls.maxDistance=42;controls.target.set(0,0,0);controls.autoRotate=false;controls.autoRotateSpeed=.45;
+scene.add(new THREE.HemisphereLight(0xdff5ff,0x343d70,3.1));const key=new THREE.PointLight(0x62dfff,170,75);key.position.set(7,7,9);scene.add(key);const fill=new THREE.PointLight(0x9875ff,140,70);fill.position.set(-8,-1,-8);scene.add(fill);const rim=new THREE.PointLight(0x65ffc9,95,65);rim.position.set(1,-8,6);scene.add(rim);
+const root=new THREE.Group();scene.add(root);const materials={cyan:new THREE.MeshStandardMaterial({color:0x6edfff,emissive:0x145b7b,emissiveIntensity:.7,roughness:.28}),violet:new THREE.MeshStandardMaterial({color:0xb6a0ff,emissive:0x493080,emissiveIntensity:.65,roughness:.3}),promoter:new THREE.MeshStandardMaterial({color:0xffbd70,emissive:0x8b4c12,emissiveIntensity:.55}),exon:new THREE.MeshStandardMaterial({color:0x8df0c2,emissive:0x176f50,emissiveIntensity:.6}),intron:new THREE.MeshStandardMaterial({color:0xb6a0ff,emissive:0x493080,emissiveIntensity:.55}),regulatory:new THREE.MeshStandardMaterial({color:0xff8fb8,emissive:0x842c55,emissiveIntensity:.55}),bond:new THREE.MeshStandardMaterial({color:0xb8f8ed,emissive:0x236f68,emissiveIntensity:.55})};
+function sphere(parent,pos,r,mat,feature){const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),mat);m.position.copy(pos);m.userData.feature=feature;parent.add(m);return m}
+function tube(points,r,mat,feature){const c=new THREE.CatmullRomCurve3(points);const m=new THREE.Mesh(new THREE.TubeGeometry(c,260,r,10,false),mat);m.userData.feature=feature;root.add(m);return m}
+function rod(a,b,r,mat,feature){const d=b.clone().sub(a),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),8),mat);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.userData.feature=feature;root.add(m);return m}
+const count=48,turns=4.2,rad=2.25,step=.31,points=[[],[]],rungs=[];
+for(let i=0;i<count;i++){const t=i/count*turns*Math.PI*2,y=(i-(count-1)/2)*step;const a=new THREE.Vector3(rad*Math.cos(t),y,rad*Math.sin(t)),b=new THREE.Vector3(rad*Math.cos(t+Math.PI),y,rad*Math.sin(t+Math.PI));points[0].push(a);points[1].push(b);
+ const feature=i<7?'regulatory':i<12?'promoter':(i>=12&&i<19)||(i>=27&&i<34)||(i>=41&&i<46)?'exon':'intron';
+ const rungMat=materials.bond;rod(a.clone().lerp(b,.42),a.clone().lerp(b,.58),.045,rungMat,feature);
+ sphere(root,a,.105,materials.cyan,'backbone');sphere(root,b,.105,materials.violet,'backbone');
+ const marker=sphere(root,a.clone().lerp(b,.5),.17,materials[feature],feature);marker.userData.index=i+1;rungs.push(marker);
+}
+tube(points[0],.12,materials.cyan,'backbone');tube(points[1],.12,materials.violet,'backbone');
+const helixA=[],helixB=[];for(let i=0;i<=count;i++){const t=i/count*turns*Math.PI*2,y=(i-(count-1)/2)*step;helixA.push(new THREE.Vector3(rad*Math.cos(t),y,rad*Math.sin(t)));helixB.push(new THREE.Vector3(rad*Math.cos(t+Math.PI),y,rad*Math.sin(t+Math.PI)))}
+const geneStart=-4.3,geneEnd=4.3;
+const regionMat=new THREE.MeshBasicMaterial({color:0x68e6ff,transparent:true,opacity:.055,depthWrite:false});
+const halo=new THREE.Mesh(new THREE.CylinderGeometry(2.65,2.65,9.0,64,1,true),regionMat);halo.position.y=0;root.add(halo);
+const outline=new THREE.Mesh(new THREE.CylinderGeometry(2.7,2.7,9.05,64,1,true),new THREE.MeshBasicMaterial({color:0x68e6ff,transparent:true,opacity:.24,wireframe:true}));root.add(outline);
+const dustGeo=new THREE.BufferGeometry(),dust=[];for(let i=0;i<700;i++){const rr=THREE.MathUtils.randFloat(10,31),a=Math.random()*Math.PI*2,b=Math.acos(THREE.MathUtils.randFloatSpread(2));dust.push(rr*Math.sin(b)*Math.cos(a),rr*Math.cos(b),rr*Math.sin(b)*Math.sin(a))}dustGeo.setAttribute('position',new THREE.Float32BufferAttribute(dust,3));scene.add(new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0x6e9ecb,size:.035,transparent:true,opacity:.5})));
+const descriptions={
+ blueprint:['Gene anatomy / overview','A gene is a DNA sequence','A gene is a region of DNA whose sequence contributes to a functional product, such as an RNA molecule or a protein. This highlighted stretch is an illustrative teaching model, not a real genomic location.',['A gene can include coding and non-coding sections.','Gene activity is influenced by regulatory DNA and proteins.']],
+ promoter:['Gene control region','Promoter','A promoter is a DNA region near a gene where transcription machinery and regulatory proteins can assemble to begin transcription. It helps determine when and where a gene is transcribed.',['A promoter is not usually translated into protein.','Its sequence helps recruit and position RNA polymerase.']],
+ exon:['Gene sequence / retained segment','Exons','Exons are gene segments retained in the mature RNA after RNA processing. In protein-coding genes, the protein-coding portions of exons are translated, but some exon sequence can be untranslated.',['Exons are not all necessarily protein-coding.','Different exon combinations can create different transcript variants.']],
+ intron:['Gene sequence / intervening segment','Introns','Introns are sequences transcribed into the initial RNA transcript and usually removed during RNA splicing. The remaining exons are joined to form mature RNA.',['Splicing can be regulated.','Some introns contain sequences that influence gene expression.']],
+ regulatory:['Gene control / regulatory DNA','Regulatory DNA','Regulatory DNA contains sequence elements that bind proteins and influence the timing, location, and level of gene activity. These elements can act near or sometimes far from a gene.',['Enhancers can act over long genomic distances.','Regulatory effects depend on cell type and context.']]
+};
+let selected='blueprint';const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let press=null;
+const original=new Map();root.traverse(o=>{if(o.isMesh&&o.material){original.set(o,{color:o.material.color?.clone(),emissive:o.material.emissive?.clone(),intensity:o.material.emissiveIntensity,scale:o.scale.clone()})}});
+function highlight(feature){root.traverse(o=>{if(!o.isMesh||!o.material)return;const base=original.get(o);if(!base)return;const active=o.userData.feature===feature||feature==='blueprint'&&['exon','intron','promoter','regulatory'].includes(o.userData.feature);if(base.color)o.material.color.copy(base.color);if(base.emissive)o.material.emissive.copy(base.emissive);o.material.emissiveIntensity=active?1.45:.12;o.scale.copy(base.scale);if(active)o.scale.multiplyScalar(1.16)});halo.material.opacity=feature==='blueprint'?.12:.035;outline.material.opacity=feature==='blueprint'?.55:.12}
+function select(feature){selected=feature;document.querySelectorAll('.gene').forEach(b=>b.classList.toggle('selected',b.dataset.gene===feature));const d=descriptions[feature];document.querySelector('#detail').innerHTML='<div class="tag">'+d[0]+'</div><h3>'+d[1]+'</h3><p>'+d[2]+'</p><div class="facts">'+d[3].map(x=>'<div class="fact">'+x+'</div>').join('')+'</div>';highlight(feature)}
+document.querySelectorAll('.gene').forEach(b=>b.addEventListener('click',()=>select(b.dataset.gene)));
+renderer.domElement.addEventListener('pointerdown',e=>press={x:e.clientX,y:e.clientY});
+renderer.domElement.addEventListener('pointerup',e=>{if(!press||Math.hypot(e.clientX-press.x,e.clientY-press.y)>6){press=null;return}const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(root.children,true).find(h=>h.object.userData.feature);if(hit){const f=hit.object.userData.feature;select(['promoter','exon','intron','regulatory'].includes(f)?f:'blueprint')}press=null});
+document.querySelector('#rotate').addEventListener('click',e=>{controls.autoRotate=!controls.autoRotate;e.currentTarget.classList.toggle('active',controls.autoRotate)});
+document.querySelector('#reset').addEventListener('click',()=>{camera.position.set(0,.5,24);controls.target.set(0,0,0);controls.update()});
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
+select('blueprint');const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();document.querySelector('#loading').classList.add('hide');setTimeout(()=>document.querySelector('#loading').remove(),700);
+</script>
+</body></html>
