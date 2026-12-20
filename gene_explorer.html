@@ -115,14 +115,56 @@ const info={
  pairs:['Complementary base pairs','Adenine pairs with thymine, while guanine pairs with cytosine. This complementary matching helps DNA store and copy genetic information.'],
  bonds:['Hydrogen bonds','A–T pairs form two hydrogen bonds; G–C pairs form three. These interactions help hold the two strands together while allowing them to separate when needed.']
 };
-function selectPart(part){selected=part;document.querySelectorAll('.hotspot').forEach(b=>b.classList.toggle('selected',b.dataset.part===part));const [title,desc]=info[part];document.querySelector('#detail').innerHTML='<div class="tag">Molecular feature</div><h3>'+title+'</h3><p>'+desc+'</p>';}
+// Give each mesh its own material instance so hotspot emphasis never mutates
+// a material shared by unrelated molecular components.
+root.traverse(object=>{
+ if(!object.isMesh||object.userData.highlightReady)return;
+ object.userData.highlightReady=true;
+ if(Array.isArray(object.material))object.material=object.material.map(m=>m.clone());
+ else if(object.material)object.material=object.material.clone();
+ if(object.material&&'emissiveIntensity' in object.material)object.userData.baseEmissive=object.material.emissiveIntensity;
+ if(object.material&&'opacity' in object.material)object.userData.baseOpacity=object.material.opacity;
+});
+function applyHighlight(part){
+ root.traverse(object=>{
+  if(!object.isMesh||!object.material)return;
+  const active=object.userData.part===part;
+  if('emissiveIntensity' in object.material)object.material.emissiveIntensity=active?.95:(object.userData.baseEmissive??.28);
+  if(object.userData.pair&&object.material.transparent)object.material.opacity=active?.32:(object.userData.baseOpacity??.012);
+  if(object.userData.part===part)object.scale.setScalar(object.userData.originalScale??1.08);
+  else if(object.userData.originalScale)object.scale.setScalar(object.userData.originalScale);
+  if(!object.userData.originalScale)object.userData.originalScale=object.scale.x;
+ });
+}
+function selectPart(part){
+ selected=part;
+ document.querySelectorAll('.hotspot').forEach(b=>b.classList.toggle('selected',b.dataset.part===part));
+ const [title,desc]=info[part];
+ document.querySelector('#detail').innerHTML='<div class="tag">Molecular feature</div><h3>'+title+'</h3><p>'+desc+'</p>';
+ applyHighlight(part);
+}
 document.querySelectorAll('.hotspot').forEach(b=>b.addEventListener('click',()=>selectPart(b.dataset.part)));
-renderer.domElement.addEventListener('pointerdown',e=>{pointer.x=e.clientX/innerWidth*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(root.children,true);const hit=hits.find(h=>h.object.userData.pair||h.object.userData.part);if(hit){const pair=hit.object.userData.pair;if(pair){document.querySelector('#detail').innerHTML='<div class="tag">Base pair '+pair.index+'</div><h3>'+pair.a+' — '+pair.b+'</h3><p>'+pair.a+' pairs with '+pair.b+' through '+pair.bonds+' hydrogen bonds. Explore the molecular hotspots to learn about each component.</p>';selectPart('pairs')}}});
+let press=null;
+renderer.domElement.addEventListener('pointerdown',e=>{press={x:e.clientX,y:e.clientY};});
+renderer.domElement.addEventListener('pointerup',e=>{
+ if(!press||Math.hypot(e.clientX-press.x,e.clientY-press.y)>6){press=null;return;}
+ pointer.x=e.clientX/innerWidth*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;
+ raycaster.setFromCamera(pointer,camera);
+ const hits=raycaster.intersectObjects(root.children,true);
+ const hit=hits.find(h=>h.object.userData.pair);
+ if(hit){
+  const pair=hit.object.userData.pair;
+  selectPart('pairs');
+  document.querySelector('#detail').innerHTML='<div class="tag">Base pair '+pair.index+'</div><h3>'+pair.a+' — '+pair.b+'</h3><p>'+pair.a+' pairs with '+pair.b+' through '+pair.bonds+' hydrogen bonds. A–T pairs have two hydrogen bonds; G–C pairs have three.</p>';
+ }
+ press=null;
+});
 document.querySelector('#rotate').addEventListener('click',e=>{auto=!auto;controls.autoRotate=auto;e.currentTarget.classList.toggle('active',auto)});
 document.querySelector('#reset').addEventListener('click',()=>{camera.position.set(10,7,18);controls.target.set(0,0,0);controls.update()});
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight)}
 addEventListener('resize',resize);
-const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();root.rotation.y+=.0007;controls.update();renderer.render(scene,camera)}animate();
+selectPart('backbone');
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
 document.querySelector('#loading').classList.add('hide');setTimeout(()=>document.querySelector('#loading').remove(),700);
 </script>
 </body></html>
