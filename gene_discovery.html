@@ -66,7 +66,7 @@ function addFeatureRail(feature,start,end){
   const pts=strand.slice(start,end+1);
   if(pts.length<2)continue;
   const mesh=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(24,pts.length*8),.19,12,false),materials[feature]);
-  mesh.userData.feature=feature;mesh.userData.featureRail=true;root.add(mesh);featureRailMeshes.push(mesh);
+  mesh.userData.feature=feature;mesh.userData.featureRail=true;mesh.material=mesh.material.clone();mesh.material.transparent=true;mesh.material.depthWrite=false;mesh.material.opacity=.98;root.add(mesh);featureRailMeshes.push(mesh);
  }
 }
 for(const [feature,ranges] of Object.entries(featureRanges))for(const [start,end] of ranges)addFeatureRail(feature,start,end);
@@ -96,16 +96,32 @@ function highlight(feature){
   if(!o.isMesh||!o.material)return;
   const base=original.get(o);if(!base)return;
   const f=o.userData.feature;
+  const inGene=o.userData.index>=8&&o.userData.index<=46;
   const active=feature==='blueprint'
-   ? (f==='blueprint'||(o.userData.index>=8&&o.userData.index<=46)||(['exon','intron','promoter'].includes(f)&&o.userData.index==null))
+   ? (f==='blueprint'||inGene||(['exon','intron','promoter','regulatory'].includes(f)&&o.userData.index==null))
    : f===feature;
-  if(base.color)o.material.color.copy(base.color);
-  if(base.emissive)o.material.emissive.copy(base.emissive);
-  o.material.emissiveIntensity=active?1.8:.045;
-  o.scale.copy(base.scale);if(active)o.scale.multiplyScalar(o.userData.featureRail?1.12:1.16);
-  if(o.material.transparent&&o.userData.featureRail)o.material.opacity=active?.96:.12;
+  const mats=Array.isArray(o.material)?o.material:[o.material];
+  const bases=Array.isArray(base.color)?base.color:[base];
+  mats.forEach((mat,i)=>{
+   const saved=Array.isArray(base.color)?bases[i]:base;
+   if(saved?.color){
+    mat.color.copy(saved.color);
+    if(!active)mat.color.lerp(new THREE.Color(0x071326),feature==='blueprint'?.48:.78);
+   }
+   if(saved?.emissive){
+    mat.emissive.copy(saved.emissive);
+    if(!active)mat.emissive.multiplyScalar(.08);
+   }
+   mat.emissiveIntensity=active?1.45:.08;
+   if(o.userData.featureRail){
+    mat.transparent=true;mat.depthWrite=false;
+    mat.opacity=active?.98:.035;
+   }
+  });
+  o.scale.copy(base.scale);
  });
- halo.material.opacity=feature==='blueprint'?.12:.025;outline.material.opacity=feature==='blueprint'?.55:.1;
+ halo.material.opacity=feature==='blueprint'?.12:.018;
+ outline.material.opacity=feature==='blueprint'?.55:.045;
 }
 function select(feature){selected=feature;document.querySelectorAll('.gene').forEach(b=>b.classList.toggle('selected',b.dataset.gene===feature));const d=descriptions[feature];document.querySelector('#detail').innerHTML='<div class="tag">'+d[0]+'</div><h3>'+d[1]+'</h3><p>'+d[2]+'</p><div class="facts">'+d[3].map(x=>'<div class="fact">'+x+'</div>').join('')+'</div>';highlight(feature)}
 document.querySelectorAll('.gene').forEach(b=>b.addEventListener('click',()=>select(b.dataset.gene)));
