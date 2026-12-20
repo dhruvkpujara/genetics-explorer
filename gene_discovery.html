@@ -54,7 +54,7 @@ for(let i=0;i<count;i++){const t=i/count*turns*Math.PI*2,y=(i-(count-1)/2)*step;
  const feature=i<7?'regulatory':i<12?'promoter':(i>=12&&i<19)||(i>=27&&i<34)||(i>=41&&i<46)?'exon':'intron';
  const rungMat=materials.bond;rod(a.clone().lerp(b,.42),a.clone().lerp(b,.58),.045,rungMat,feature);
  sphere(root,a,.105,materials.cyan,'backbone');sphere(root,b,.105,materials.violet,'backbone');
- const marker=sphere(root,a.clone().lerp(b,.5),.17,materials[feature],feature);marker.userData.index=i+1;rungs.push(marker);
+ const marker=sphere(root,a.clone().lerp(b,.5),.17,materials[feature],feature);marker.userData.index=i+1;marker.userData.selectableFeature=true;rungs.push(marker);
 }
 tube(points[0],.12,materials.cyan,'backbone');tube(points[1],.12,materials.violet,'backbone');
 // Feature ranges are illustrative teaching segments, not genomic coordinates.
@@ -66,7 +66,7 @@ function addFeatureRail(feature,start,end){
   const pts=strand.slice(start,end+1);
   if(pts.length<2)continue;
   const mesh=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(24,pts.length*8),.19,12,false),materials[feature]);
-  mesh.userData.feature=feature;mesh.userData.featureRail=true;mesh.material=mesh.material.clone();mesh.material.transparent=true;mesh.material.depthWrite=false;mesh.material.opacity=.98;root.add(mesh);featureRailMeshes.push(mesh);
+  mesh.userData.feature=feature;mesh.userData.featureRail=true;mesh.userData.selectableFeature=true;mesh.material=mesh.material.clone();mesh.material.transparent=true;mesh.material.depthWrite=false;mesh.material.opacity=.98;root.add(mesh);featureRailMeshes.push(mesh);
  }
 }
 for(const [feature,ranges] of Object.entries(featureRanges))for(const [start,end] of ranges)addFeatureRail(feature,start,end);
@@ -74,7 +74,7 @@ const geneRegionMat=new THREE.MeshStandardMaterial({color:0x68e6ff,emissive:0x14
 for(const strand of [points[0],points[1]]){
  const pts=strand.slice(7,46);
  const mesh=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),280,.155,12,false),geneRegionMat.clone());
- mesh.userData.feature='blueprint';mesh.userData.featureRail=true;root.add(mesh);featureRailMeshes.push(mesh);
+ mesh.userData.feature='blueprint';mesh.userData.featureRail=true;mesh.userData.selectableFeature=true;root.add(mesh);featureRailMeshes.push(mesh);
 }
 const helixA=[],helixB=[];for(let i=0;i<=count;i++){const t=i/count*turns*Math.PI*2,y=(i-(count-1)/2)*step;helixA.push(new THREE.Vector3(rad*Math.cos(t),y,rad*Math.sin(t)));helixB.push(new THREE.Vector3(rad*Math.cos(t+Math.PI),y,rad*Math.sin(t+Math.PI)))}
 const geneStart=-4.3,geneEnd=4.3;
@@ -106,16 +106,16 @@ function highlight(feature){
    const saved=Array.isArray(base.color)?bases[i]:base;
    if(saved?.color){
     mat.color.copy(saved.color);
-    if(!active)mat.color.lerp(new THREE.Color(0x071326),feature==='blueprint'?.48:.78);
+    if(!active)mat.color.lerp(new THREE.Color(0x071326),feature==='blueprint'?.58:.86);
    }
    if(saved?.emissive){
     mat.emissive.copy(saved.emissive);
-    if(!active)mat.emissive.multiplyScalar(.08);
+    if(!active)mat.emissive.multiplyScalar(.035);
    }
-   mat.emissiveIntensity=active?1.45:.08;
+   mat.emissiveIntensity=active?2.05:.025;
    if(o.userData.featureRail){
     mat.transparent=true;mat.depthWrite=false;
-    mat.opacity=active?.98:.035;
+    mat.opacity=active?.98:.012;
    }
   });
   o.scale.copy(base.scale);
@@ -126,7 +126,7 @@ function highlight(feature){
 function select(feature){selected=feature;document.querySelectorAll('.gene').forEach(b=>b.classList.toggle('selected',b.dataset.gene===feature));const d=descriptions[feature];document.querySelector('#detail').innerHTML='<div class="tag">'+d[0]+'</div><h3>'+d[1]+'</h3><p>'+d[2]+'</p><div class="facts">'+d[3].map(x=>'<div class="fact">'+x+'</div>').join('')+'</div>';highlight(feature)}
 document.querySelectorAll('.gene').forEach(b=>b.addEventListener('click',()=>select(b.dataset.gene)));
 renderer.domElement.addEventListener('pointerdown',e=>press={x:e.clientX,y:e.clientY});
-renderer.domElement.addEventListener('pointerup',e=>{if(!press||Math.hypot(e.clientX-press.x,e.clientY-press.y)>6){press=null;return}const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(root.children,true).find(h=>h.object.userData.feature);if(hit){const f=hit.object.userData.feature;select(['promoter','exon','intron','regulatory'].includes(f)?f:'blueprint')}press=null});
+renderer.domElement.addEventListener('pointerup',e=>{if(!press||Math.hypot(e.clientX-press.x,e.clientY-press.y)>6){press=null;return}const r=renderer.domElement.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(root.children,true).find(h=>h.object.userData.selectableFeature);if(hit){const f=hit.object.userData.feature;select(['promoter','exon','intron','regulatory'].includes(f)?f:'blueprint')}press=null});
 document.querySelector('#rotate').addEventListener('click',e=>{controls.autoRotate=!controls.autoRotate;e.currentTarget.classList.toggle('active',controls.autoRotate)});
 document.querySelector('#reset').addEventListener('click',()=>{camera.position.set(0,.5,24);controls.target.set(0,0,0);controls.update()});
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
