@@ -51,10 +51,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const stage=document.querySelector('#stage');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x050b19);scene.fog=new THREE.FogExp2(0x050b19,.026);
-const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,180);camera.position.set(0,1.5,36);
+const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,180);camera.position.set(0,1.5,44);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;stage.appendChild(renderer.domElement);
-const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.055;controls.minDistance=11;controls.maxDistance=48;controls.target.set(0,0,0);controls.autoRotate=false;controls.autoRotateSpeed=.55;controls.enablePan=true;
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.055;controls.minDistance=18;controls.maxDistance=58;controls.target.set(0,0,0);controls.autoRotate=false;controls.autoRotateSpeed=.55;controls.enablePan=true;
 scene.add(new THREE.HemisphereLight(0x9fcfff,0x10152f,2.0));
 const key=new THREE.PointLight(0x62dfff,85,60);key.position.set(8,8,10);scene.add(key);
 const fill=new THREE.PointLight(0x9875ff,75,55);fill.position.set(-9,-2,-8);scene.add(fill);
@@ -88,11 +88,15 @@ for(let i=0;i<bpCount;i++){
  const m1=new THREE.Mesh(shape,baseM[a]);m1.scale.set(1.0,.72,.52);m1.userData.part='bases';g1.add(m1);
  const m2=new THREE.Mesh(shape,baseM[b]);m2.scale.set(1.0,.72,.52);m2.userData.part='bases';g2.add(m2);
  const pairMid=base1.clone().lerp(base2,.5);
- rod(root,base1,base2,.075,bondMat,'pairs');
  const bondCount=(a==='A'?2:3);
+ // Show the hydrogen bonds as separate, readable molecular bridges.
+ const axis=base2.clone().sub(base1);
  for(let j=0;j<bondCount;j++){
-  const f=(j+1)/(bondCount+1),pos=base1.clone().lerp(base2,f);
-  ball(root,pos,.075,bondMat,'bonds');
+  const f=(j+1)/(bondCount+1);
+  const center=base1.clone().lerp(base2,f);
+  const half=axis.clone().normalize().multiplyScalar(.105);
+  rod(root,center.clone().sub(half),center.clone().add(half),.055,bondMat,'bonds');
+  ball(root,center,.065,bondMat,'bonds');
  }
  rod(root,sugar1,base1,.095,baseM[a],'bases');rod(root,sugar2,base2,.095,baseM[b],'bases');
  // Store a selectable molecular marker at each base-pair rung.
@@ -100,7 +104,7 @@ for(let i=0;i<bpCount;i++){
  marker.userData.pair={index:i+1,a,b,bonds:bondCount};
 }
 for(let s=0;s<2;s++){
- const curve=new THREE.CatmullRomCurve3(strandPoints[s]);const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,300,.105,12,false),s===0?phosphate:sugar);
+ const curve=new THREE.CatmullRomCurve3(strandPoints[s]);const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,360,s===0?.145:.125,14,false),s===0?phosphate:sugar);
  tube.userData.part='backbone';root.add(tube);
 }
 // Molecular dust and subtle orbital guide rings.
@@ -129,10 +133,10 @@ function applyHighlight(part){
  root.traverse(object=>{
   if(!object.isMesh||!object.material)return;
   const active=object.userData.part===part;
-  if('emissiveIntensity' in object.material)object.material.emissiveIntensity=active?.95:(object.userData.baseEmissive??.28);
-  if(object.userData.pair&&object.material.transparent)object.material.opacity=active?.32:(object.userData.baseOpacity??.012);
+  if('emissiveIntensity' in object.material)object.material.emissiveIntensity=active?1.65:(object.userData.baseEmissive??.28);
+  if(object.userData.pair&&object.material.transparent)object.material.opacity=active?.68:(object.userData.baseOpacity??.012);
   if(!object.userData.originalScale)object.userData.originalScale=object.scale.clone();
-  if(active)object.scale.copy(object.userData.originalScale).multiplyScalar(1.08);
+  if(active)object.scale.copy(object.userData.originalScale).multiplyScalar(1.12);
   else object.scale.copy(object.userData.originalScale);
  });
 }
@@ -160,12 +164,9 @@ renderer.domElement.addEventListener('pointerup',e=>{
  press=null;
 });
 document.querySelector('#rotate').addEventListener('click',e=>{auto=!auto;controls.autoRotate=auto;e.currentTarget.classList.toggle('active',auto)});
-document.querySelector('#reset').addEventListener('click',()=>{camera.position.set(0,1.5,36);controls.target.set(0,0,0);controls.update()});
+document.querySelector('#reset').addEventListener('click',()=>{camera.position.set(0,1.5,44);controls.target.set(0,0,0);controls.update()});
 function resize(){
  camera.aspect=innerWidth/innerHeight;
- // Keep the full 30-rung model inside the frame on wide and tall screens.
- const fitDistance=Math.max(25,Math.min(34,16.8/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)))));
- if(!controls.enabled||!controls.target)camera.position.set(0,1.5,fitDistance);
  camera.updateProjectionMatrix();
  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
  renderer.setSize(innerWidth,innerHeight);
