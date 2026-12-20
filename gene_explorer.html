@@ -51,16 +51,16 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const stage=document.querySelector('#stage');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x050b19);scene.fog=new THREE.FogExp2(0x050b19,.012);
-const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,180);camera.position.set(0,1.5,52);
+const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,180);camera.position.set(0,1.5,41);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.55;stage.appendChild(renderer.domElement);
-const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.055;controls.minDistance=22;controls.maxDistance=64;controls.target.set(0,0,0);controls.autoRotate=false;controls.autoRotateSpeed=.55;controls.enablePan=true;
-scene.add(new THREE.HemisphereLight(0xc6eaff,0x26305b,3.1));
-const key=new THREE.PointLight(0x62dfff,145,70);key.position.set(8,8,10);scene.add(key);
-const fill=new THREE.PointLight(0x9875ff,125,65);fill.position.set(-9,-2,-8);scene.add(fill);
-const rim=new THREE.PointLight(0x65ffc9,85,55);rim.position.set(1,-8,7);scene.add(rim);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.9;stage.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.055;controls.minDistance=18;controls.maxDistance=58;controls.target.set(0,0,0);controls.autoRotate=false;controls.autoRotateSpeed=.55;controls.enablePan=true;
+scene.add(new THREE.HemisphereLight(0xe0f4ff,0x343d70,4.2));
+const key=new THREE.PointLight(0x62dfff,220,85);key.position.set(8,8,10);scene.add(key);
+const fill=new THREE.PointLight(0x9875ff,185,75);fill.position.set(-9,-2,-8);scene.add(fill);
+const rim=new THREE.PointLight(0x65ffc9,125,65);rim.position.set(1,-8,7);scene.add(rim);
 const root=new THREE.Group();scene.add(root);
-const mat=(color,metalness=.25,roughness=.28,emissive=0x000000)=>new THREE.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:.62});
+const mat=(color,metalness=.25,roughness=.28,emissive=0x000000)=>new THREE.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:.95});
 const phosphate=mat(0x47c9ef,.55,.22,0x0b78a5),sugar=mat(0x9b8cff,.4,.25,0x4930a0);
 const baseM={A:mat(0xffb65f,.35,.24,0x9a4b0b),T:mat(0x48cfff,.35,.24,0x0879b0),G:mat(0xb194ff,.35,.24,0x6240b0),C:mat(0x65e5b2,.35,.24,0x087b54)};
 const bondMat=mat(0xc7ffe9,.05,.3,0x45cfa1);
@@ -133,7 +133,7 @@ function applyHighlight(part){
  root.traverse(object=>{
   if(!object.isMesh||!object.material)return;
   const active=object.userData.part===part;
-  if('emissiveIntensity' in object.material)object.material.emissiveIntensity=active?1.65:(object.userData.baseEmissive??.28);
+  if('emissiveIntensity' in object.material)object.material.emissiveIntensity=active?1.65:(object.userData.baseEmissive??.95);
   if(object.userData.pair&&object.material.transparent)object.material.opacity=active?.68:(object.userData.baseOpacity??.012);
   if(!object.userData.originalScale)object.userData.originalScale=object.scale.clone();
   if(active)object.scale.copy(object.userData.originalScale).multiplyScalar(1.12);
@@ -164,7 +164,7 @@ renderer.domElement.addEventListener('pointerup',e=>{
  press=null;
 });
 document.querySelector('#rotate').addEventListener('click',e=>{auto=!auto;controls.autoRotate=auto;e.currentTarget.classList.toggle('active',auto)});
-document.querySelector('#reset').addEventListener('click',()=>{camera.position.set(0,1.5,52);controls.target.set(0,0,0);controls.update()});
+document.querySelector('#reset').addEventListener('click',()=>{camera.position.set(0,1.5,41);controls.target.set(0,0,0);controls.update()});
 function resize(){
  camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();
