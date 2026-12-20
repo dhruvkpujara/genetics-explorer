@@ -120,8 +120,8 @@ function highlight(feature){
   });
   o.scale.copy(base.scale);
  });
- halo.material.opacity=feature==='blueprint'?.12:.018;
- outline.material.opacity=feature==='blueprint'?.55:.045;
+ halo.material.opacity=feature==='blueprint'?.16:.008;
+ outline.material.opacity=feature==='blueprint'?.72:.012;
 }
 function select(feature){selected=feature;document.querySelectorAll('.gene').forEach(b=>b.classList.toggle('selected',b.dataset.gene===feature));const d=descriptions[feature];document.querySelector('#detail').innerHTML='<div class="tag">'+d[0]+'</div><h3>'+d[1]+'</h3><p>'+d[2]+'</p><div class="facts">'+d[3].map(x=>'<div class="fact">'+x+'</div>').join('')+'</div>';highlight(feature)}
 document.querySelectorAll('.gene').forEach(b=>b.addEventListener('click',()=>select(b.dataset.gene)));
